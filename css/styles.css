@@ -515,9 +515,17 @@ body.has-bottom-bar .container {
   color: #0e1d16;
 }
 
+.btn-success:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
 .btn-danger {
   background: var(--danger);
   color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 .btn-ghost {
