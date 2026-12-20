@@ -160,10 +160,10 @@ export function renderRoleNav(profile, currentPage) {
       sidebar.className = "app-sidebar no-print";
       sidebar.innerHTML = `
         <div>
-          <div class="brand" style="margin-bottom: 24px;">
-            <div class="brand-icon">☕</div>
+          <img src="./icons/cafe-pallet-logo.jpg" alt="Cafe Pallet" class="sidebar-logo-img" />
+          <div class="brand" style="margin-bottom: 20px;">
             <div>
-              <div class="brand-title">Cafe System</div>
+              <div class="brand-title">Cafe Pallet</div>
               <div class="brand-sub">${profile.name} (${profile.role})</div>
             </div>
           </div>

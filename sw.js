@@ -1,4 +1,4 @@
-const CACHE_NAME = "cafe-attendance-v14";
+const CACHE_NAME = "cafe-attendance-v15";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -26,7 +26,8 @@ const APP_SHELL = [
   "./js/staff-manage.js",
   "./manifest.json",
   "./icons/icon-192.svg",
-  "./icons/icon-512.svg"
+  "./icons/icon-512.svg",
+  "./icons/cafe-pallet-logo.jpg"
 ];
 
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];

@@ -382,6 +382,25 @@ body.has-bottom-bar .container {
   box-shadow: 0 8px 24px rgba(227, 168, 87, 0.25);
 }
 
+.welcome-logo-img {
+  width: 240px;
+  max-width: 82%;
+  height: auto;
+  border-radius: var(--radius-card);
+  border: 2px solid var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  display: block;
+}
+
+.sidebar-logo-img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  margin-bottom: var(--sp-3);
+  display: block;
+}
+
 .welcome-cta {
   width: 100%;
   min-height: 52px;
