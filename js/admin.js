@@ -32,6 +32,7 @@ const useLocationBtn = document.getElementById("useLocationBtn");
 const storeLatInput = document.getElementById("storeLat");
 const storeLngInput = document.getElementById("storeLng");
 const radiusMetersInput = document.getElementById("radiusMeters");
+const maxAccuracyMetersInput = document.getElementById("maxAccuracyMeters");
 const graceMinutesInput = document.getElementById("graceMinutes");
 const defaultShiftStartInput = document.getElementById("defaultShiftStart");
 const currencySelect = document.getElementById("currencySelect");
@@ -141,6 +142,7 @@ function populateSettingsForm(settings) {
   storeLatInput.value = settings.storeLat;
   storeLngInput.value = settings.storeLng;
   radiusMetersInput.value = settings.radiusMeters;
+  maxAccuracyMetersInput.value = settings.maxAccuracyMeters ?? 60;
   graceMinutesInput.value = settings.graceMinutes;
   defaultShiftStartInput.value = settings.defaultShiftStart || "08:00";
   currencySelect.value = settings.currency || "USD";
@@ -280,7 +282,11 @@ function renderTables() {
       }
 
       const dist = primary?.distance !== undefined ? `${primary.distance}m` : "—";
-      const acc = primary?.accuracy !== undefined ? `±${primary.accuracy}m` : "—";
+      const accNum = primary?.accuracy !== undefined ? Number(primary.accuracy) : null;
+      let acc = accNum !== null ? `±${accNum}m` : "—";
+      if (accNum !== null && accNum > 40) {
+        acc += `<br><span class="badge badge-warning">GPS លម្អៀង / Low GPS accuracy</span>`;
+      }
       const mapLink =
         primary?.lat !== undefined && primary?.lng !== undefined
           ? `<a href="https://maps.google.com/?q=${primary.lat},${primary.lng}" target="_blank" rel="noopener">📍 Map</a>`
@@ -461,10 +467,17 @@ settingsForm.addEventListener("submit", async (e) => {
     }
   });
 
+  const maxAcc = Number(maxAccuracyMetersInput.value);
+  if (Number.isNaN(maxAcc) || maxAcc < 10 || maxAcc > 200) {
+    settingsFeedback.textContent = "Max GPS Accuracy must be between 10 and 200 meters.";
+    return;
+  }
+
   const payload = {
     storeLat: Number(storeLatInput.value),
     storeLng: Number(storeLngInput.value),
     radiusMeters: Number(radiusMetersInput.value),
+    maxAccuracyMeters: maxAcc,
     graceMinutes: Number(graceMinutesInput.value),
     defaultShiftStart: defaultShiftStartInput.value,
     currency: currencySelect.value,

@@ -64,7 +64,7 @@
         </div>
 
         <form id="settingsForm" class="form-grid">
-          <div class="form-grid form-grid-3">
+          <div class="form-grid form-grid-2">
             <div class="form-group">
               <label for="storeLat">រយៈទទឹងហាង / Store Latitude</label>
               <input id="storeLat" class="form-control" type="number" step="any" required />
@@ -73,9 +73,17 @@
               <label for="storeLng">រយៈបណ្តោយហាង / Store Longitude</label>
               <input id="storeLng" class="form-control" type="number" step="any" required />
             </div>
+          </div>
+
+          <div class="form-grid form-grid-2">
             <div class="form-group">
               <label for="radiusMeters">ចម្ងាយអនុញ្ញាត (ម៉ែត្រ) / Radius (m)</label>
               <input id="radiusMeters" class="form-control" type="number" min="5" step="1" required />
+            </div>
+            <div class="form-group">
+              <label for="maxAccuracyMeters">ភាពជាក់លាក់ GPS អតិបរមា (ម៉ែត្រ) / Max GPS Accuracy (m)</label>
+              <input id="maxAccuracyMeters" class="form-control" type="number" min="10" max="200" step="1" required />
+              <span class="text-muted" style="font-size:11.5px;">កម្រិតលម្អៀង GPS អតិបរមាដែលអនុញ្ញាត។ ធំ = ស្រួលចូល, តូច = តឹងរ៉ឹង / Largest GPS error allowed. Higher = easier check-in, lower = stricter.</span>
             </div>
           </div>
 

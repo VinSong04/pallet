@@ -12,8 +12,9 @@ import {
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
 import {
-  getCurrentPositionHighAccuracy,
+  watchBestPositionHighAccuracy,
   validateStoreProximity,
+  detectInAppBrowser,
 } from "./geo.js";
 import {
   getLocalDateString,
@@ -38,6 +39,7 @@ const todayLateValue = document.getElementById("todayLateValue");
 const checkInBtn = document.getElementById("checkInBtn");
 const checkOutBtn = document.getElementById("checkOutBtn");
 const geoFeedback = document.getElementById("geoFeedback");
+const inAppBanner = document.getElementById("inAppBanner");
 const historyList = document.getElementById("historyList");
 const refreshHistoryBtn = document.getElementById("refreshHistoryBtn");
 
@@ -208,28 +210,40 @@ async function handleAttendanceAction(type) {
 
   isProcessing = true;
   updateTodayUI();
-  showFeedback("info", "កំពុងស្វែងរកទីតាំង GPS... / Getting high-accuracy GPS location (up to 15s)...");
+  showFeedback("info", "កំពុងស្វែងរកទីតាំង GPS... / Getting GPS... (up to 20s)");
+
+  const gpsTipHtml =
+    `<div class="text-muted" style="margin-top:6px;">💡 សូមបើកក្នុង Chrome/Safari (កុំប្រើ Telegram/Facebook browser) ហើយបើក Precise Location និង Wi-Fi។ / Open in Chrome/Safari (not Telegram/Facebook browser), turn on Precise Location and Wi-Fi.</div>`;
 
   try {
     currentSettings = await loadAttendanceSettings();
-    const coords = await getCurrentPositionHighAccuracy(15000);
+    const coords = await watchBestPositionHighAccuracy({
+      timeoutMs: 20000,
+      targetAccuracy: 20,
+      onProgress: (best) => {
+        showFeedback(
+          "info",
+          `កំពុងស្វែងរក GPS... ±${best.accuracy}m / Getting GPS... ±${best.accuracy}m`
+        );
+      },
+    });
     const check = validateStoreProximity(coords, currentSettings);
 
     if (!check.allowed) {
       const reasons = [];
       if (!check.withinDistance) {
         reasons.push(
-          `ចម្ងាយឆ្ងាយពេក / Too far from store: <strong>${check.distance}m</strong> (អនុញ្ញាត / Max: ${check.radius}m)`
+          `ចម្ងាយឆ្ងាយពេក / Too far from store: <strong>${check.distance}m</strong> (អនុញ្ញាត / Limit: ≤ ${check.radius}m)`
         );
       }
       if (!check.acceptableAccuracy) {
         reasons.push(
-          `ភាពជាក់លាក់ GPS ទាប / GPS accuracy too low: <strong>±${check.accuracy}m</strong> (តម្រូវ / Required: ≤ ${check.radius}m)`
+          `ភាពជាក់លាក់ GPS ទាប / GPS accuracy too low: <strong>±${check.accuracy}m</strong> (អនុញ្ញាត / Limit: ≤ ${check.maxAccuracy}m)`
         );
       }
       showFeedback(
         "error",
-        `${reasons.join("<br>")}<br><span class="text-muted">Distance: ${check.distance}m | Accuracy: ±${check.accuracy}m</span>`,
+        `${reasons.join("<br>")}<br><span class="text-muted">Distance: ${check.distance}m (limit ${check.radius}m) | Accuracy: ±${check.accuracy}m (limit ${check.maxAccuracy}m)</span>${gpsTipHtml}`,
         type
       );
       return;
@@ -256,6 +270,7 @@ async function handleAttendanceAction(type) {
       lng: coords.lng,
       accuracy: coords.accuracy,
       distance: check.distance,
+      maxAccuracyMeters: check.maxAccuracy,
       shiftStart,
       lateMinutes,
       deduction,
@@ -275,7 +290,7 @@ async function handleAttendanceAction(type) {
   } catch (err) {
     console.error("Attendance error:", err);
     const msg = err?.message || "Failed to record attendance. / មិនអាចកត់ត្រាបានទេ។";
-    showFeedback("error", msg, lastAttemptType);
+    showFeedback("error", `${msg}${gpsTipHtml}`, lastAttemptType);
   } finally {
     isProcessing = false;
     updateTodayUI();
@@ -294,6 +309,13 @@ requireRoleGuard("attendance.html", async (profile) => {
   staffSection.classList.remove("hidden");
   staffGreeting.textContent = `សួស្តី / Hello, ${profile.name}`;
   headerSub.textContent = `${profile.name} (${profile.role})`;
+
+  const inApp = detectInAppBrowser();
+  if (inApp && inAppBanner) {
+    inAppBanner.innerHTML =
+      `⚠️ អ្នកកំពុងបើកក្នុងកម្មវិធី <strong>${inApp}</strong> ដែលអាចធ្វើឱ្យ GPS មិនត្រឹមត្រូវ។ សូមបើកក្នុង <strong>Chrome ឬ Safari</strong>។ / You are using the <strong>${inApp}</strong> in-app browser, which can reduce GPS accuracy. Please open in <strong>Chrome or Safari</strong>.`;
+    inAppBanner.classList.remove("hidden");
+  }
 
   try {
     await loadStaffData();

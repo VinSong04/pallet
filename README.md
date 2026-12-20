@@ -81,7 +81,7 @@ Mobile-first, bilingual (Khmer + English) GPS Staff Attendance PWA built with mo
   - Shift schedules (`shiftStart`, `shiftEnd`, `workDays`) live in `staffSchedule/{uid}` (readable by that staff member and admins).
   - If upgrading from an older setup where `shiftStart` was only in `settings/attendance.staffShifts`, open `payroll-admin.html`, edit each staff member, and click **Save** to populate `staffSchedule/{uid}`.
 - **Security Rule Limitation Note**:
-  - Firestore Security Rules enforce `request.time` timestamps, deterministic `{date}_{uid}_{type}` IDs (blocking duplicate check-ins), `distance <= radiusMeters`, and `accuracy <= radiusMeters`. Because Rules cannot iterate dynamic `tiers` or parse `"HH:mm"` shift strings, `lateMinutes` and `deduction` are computed client-side at check-in and **cross-checked by the Admin Attendance View**, which flags any mismatch with a `⚠ Mismatch` badge.
+  - Firestore Security Rules enforce `request.time` timestamps, deterministic `{date}_{uid}_{type}` IDs (blocking duplicate check-ins), `distance <= radiusMeters` (default `25m`), and `accuracy <= maxAccuracyMeters` (default `60m`, admin-editable `10–200m`). Because Rules cannot iterate dynamic `tiers` or parse `"HH:mm"` shift strings, `lateMinutes` and `deduction` are computed client-side at check-in and **cross-checked by the Admin Attendance View**, which flags any mismatch with a `⚠ Mismatch` badge and flags `accuracy > 40m` with a `Low GPS accuracy` badge.
 
 ---
 

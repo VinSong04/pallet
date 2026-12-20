@@ -104,7 +104,7 @@ service cloud.firestore {
         && request.resource.data.distance >= 0
         && request.resource.data.distance <= attendanceSettings().radiusMeters
         && request.resource.data.accuracy >= 0
-        && request.resource.data.accuracy <= attendanceSettings().radiusMeters;
+        && request.resource.data.accuracy <= attendanceSettings().get('maxAccuracyMeters', 60);
 
       // Admin or Manager can update ONLY deduction/waive fields with a required reason and server timestamp
       allow update: if isAdminOrManager()

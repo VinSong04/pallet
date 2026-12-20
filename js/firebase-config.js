@@ -48,6 +48,7 @@ export const DEFAULT_ATTENDANCE_SETTINGS = {
   storeLat: 11.5564, // Default: Phnom Penh
   storeLng: 104.9282,
   radiusMeters: 25,
+  maxAccuracyMeters: 60,
   graceMinutes: 10,
   defaultShiftStart: "08:00",
   staffShifts: {}, // { [uid]: { name: "Sokha", shiftStart: "08:00" } }

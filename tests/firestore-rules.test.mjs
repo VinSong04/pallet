@@ -39,6 +39,7 @@ try {
       storeLat: 11.5564,
       storeLng: 104.9282,
       radiusMeters: 25,
+      maxAccuracyMeters: 60,
       graceMinutes: 10,
     });
     await setDoc(doc(db, "staff", "staff1"), {
@@ -147,8 +148,9 @@ try {
     timestamp: serverTimestamp(),
     lat: 11.5564,
     lng: 104.9282,
-    accuracy: 10,
-    distance: 12,
+    accuracy: 35,
+    distance: 0.5,
+    maxAccuracyMeters: 60,
     shiftStart: "08:00",
     lateMinutes: 0,
     deduction: 0,
@@ -165,6 +167,13 @@ try {
     setDoc(doc(staff1Db, "attendance", "2026-12-20_staff1_in"), {
       ...validAttendanceBase,
       distance: 30,
+    })
+  );
+  await assertFails(
+    setDoc(doc(staff1Db, "attendance", "2026-12-20_staff1_in"), {
+      ...validAttendanceBase,
+      distance: 10,
+      accuracy: 80,
     })
   );
   await assertFails(
