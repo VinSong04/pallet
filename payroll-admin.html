@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#6f4e37" />
+  <meta name="theme-color" content="#1A222C" />
   <title>គ្រប់គ្រងប្រាក់ខែ | Payroll Admin</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
@@ -66,7 +66,7 @@
           </div>
         </div>
 
-        <div class="row-between" style="margin-bottom: 12px;">
+        <div class="row-between sticky-actions">
           <div class="row-gap">
             <button id="finalizeMonthBtn" class="btn btn-success btn-sm" type="button">✓ បញ្ចប់ប្រចាំខែ / Finalize Month</button>
             <button id="markAllPaidBtn" class="btn btn-primary btn-sm" type="button">💵 បង់ប្រាក់ទាំងអស់ / Mark All Paid</button>
@@ -105,31 +105,34 @@
         </div>
       </div>
 
-      <!-- Staff Salary Profiles -->
-      <div class="card">
-        <div class="card-title">
-          <span>បុគ្គលិក និងប្រាក់ខែគោល / Staff Salary Profiles</span>
-          <button id="addStaffBtn" class="btn btn-secondary btn-sm" type="button">+ បន្ថែមបុគ្គលិក / Add Staff</button>
+      <!-- Staff Salary Profiles (Collapsed accordion by default) -->
+      <details class="accordion">
+        <summary>បុគ្គលិក និងប្រាក់ខែគោល / Staff Salary Profiles</summary>
+        <div style="margin-top: 12px;">
+          <div class="row-between" style="margin-bottom: 12px;">
+            <span class="text-muted">Manage base salary & shift schedule</span>
+            <button id="addStaffBtn" class="btn btn-secondary btn-sm" type="button">+ បន្ថែមបុគ្គលិក / Add Staff</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>UID</th>
+                  <th>ឈ្មោះ / Name</th>
+                  <th>តួនាទី / Role</th>
+                  <th>ប្រភេទ / Salary Type</th>
+                  <th>ប្រាក់គោល / Base Salary</th>
+                  <th>ស្ថានភាព / Active</th>
+                  <th>សកម្មភាព / Action</th>
+                </tr>
+              </thead>
+              <tbody id="staffTableBody">
+                <tr><td colspan="7" class="text-muted">កំពុងផ្ទុក... / Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>UID</th>
-                <th>ឈ្មោះ / Name</th>
-                <th>តួនាទី / Role</th>
-                <th>ប្រភេទ / Salary Type</th>
-                <th>ប្រាក់គោល / Base Salary</th>
-                <th>ស្ថានភាព / Active</th>
-                <th>សកម្មភាព / Action</th>
-              </tr>
-            </thead>
-            <tbody id="staffTableBody">
-              <tr><td colspan="7" class="text-muted">កំពុងផ្ទុក... / Loading...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </details>
     </section>
   </main>
 

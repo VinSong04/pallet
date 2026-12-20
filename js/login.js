@@ -15,7 +15,63 @@ const emailInput = document.getElementById("emailInput");
 const passwordInput = document.getElementById("passwordInput");
 const loginSubmitBtn = document.getElementById("loginSubmitBtn");
 const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
+const togglePasswordBtn = document.getElementById("togglePasswordBtn");
+const langToggleBtn = document.getElementById("langToggleBtn");
 const loginFeedback = document.getElementById("loginFeedback");
+
+// Show/hide password toggle
+togglePasswordBtn?.addEventListener("click", () => {
+  const isPass = passwordInput.type === "password";
+  passwordInput.type = isPass ? "text" : "password";
+  togglePasswordBtn.textContent = isPass ? "🙈" : "👁";
+});
+
+// Language toggle (both | km | en)
+let langMode = localStorage.getItem("ui_lang") || "both";
+function applyLoginLang() {
+  const t = {
+    both: {
+      title: "ប្រព័ន្ធគ្រប់គ្រងហាងកាហ្វេ / Cafe System",
+      sub: "ចូលប្រើប្រាស់ដោយគណនីរបស់អ្នក / Sign in to continue",
+      email: "អ៊ីមែល / Email",
+      pass: "ពាក្យសម្ងាត់ / Password",
+      btn: "ចូលប្រើប្រាស់ / Sign In",
+      forgot: "ភ្លេចពាក្យសម្ងាត់? / Forgot password?",
+      toggle: "🌐 ខ្មែរ / EN",
+    },
+    km: {
+      title: "ប្រព័ន្ធគ្រប់គ្រងហាងកាហ្វេ",
+      sub: "សូមចូលប្រើប្រាស់ដោយគណនីរបស់អ្នក",
+      email: "អ៊ីមែល",
+      pass: "ពាក្យសម្ងាត់",
+      btn: "ចូលប្រើប្រាស់",
+      forgot: "ភ្លេចពាក្យសម្ងាត់?",
+      toggle: "🌐 ខ្មែរ",
+    },
+    en: {
+      title: "Cafe Management System",
+      sub: "Sign in with your account to continue",
+      email: "Email",
+      pass: "Password",
+      btn: "Sign In",
+      forgot: "Forgot password?",
+      toggle: "🌐 EN",
+    },
+  }[langMode];
+  document.getElementById("loginTitle").textContent = t.title;
+  document.getElementById("loginSubtitle").textContent = t.sub;
+  document.getElementById("emailLabel").textContent = t.email;
+  document.getElementById("passwordLabel").textContent = t.pass;
+  loginSubmitBtn.textContent = t.btn;
+  forgotPasswordBtn.textContent = t.forgot;
+  langToggleBtn.textContent = t.toggle;
+}
+applyLoginLang();
+langToggleBtn?.addEventListener("click", () => {
+  langMode = langMode === "both" ? "km" : langMode === "km" ? "en" : "both";
+  localStorage.setItem("ui_lang", langMode);
+  applyLoginLang();
+});
 
 function showFeedback(type, msg) {
   loginFeedback.className = `alert alert-${type}`;

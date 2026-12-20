@@ -100,6 +100,27 @@ All users sign in on the single shared login page (`index.html`) and are routed 
 
 ---
 
+## Dark Design System Tokens (`css/styles.css`)
+
+| Token | Value | Usage |
+|---|---|---|
+| `--bg-page` | `#121820` | Main page background |
+| `--bg-base` | `#1A222C` | Header, mobile drawer, desktop sidebar, `theme-color` |
+| `--surface` | `#222C38` | Cards, login card |
+| `--surface-raised` | `#2A3644` | Secondary buttons, modals, table headers |
+| `--border` | `#34414F` | Subtle borders & dividers |
+| `--text` | `#EEF2F6` | Primary text |
+| `--text-muted` | `#9AA8B8` | Labels & secondary text |
+| `--accent` | `#E3A857` | Primary CTA, active nav highlight, logo |
+| `--accent-hover` | `#F0BA6E` | Primary CTA hover |
+| `--on-accent` | `#1A222C` | Text on accent buttons |
+| `--success` | `#3FBF8A` | On-time, paid, active |
+| `--danger` | `#F0646E` | Errors, mismatch, denied |
+| `--warning` | `#F2B84B` | Late, low GPS accuracy |
+| `--info` | `#5BA8F0` | Waived, role badge, info |
+
+---
+
 ## Step 4: Manual QA Script (Pre-Production)
 
 1. **Check-In Inside Radius**: Sign in as a non-admin staff user in `index.html` within `radiusMeters` of the store → tap **Check In** → verify record is created in `attendance/{YYYY-MM-DD}_{uid}_in` and duplicate check-in is blocked.

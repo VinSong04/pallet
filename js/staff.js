@@ -38,6 +38,7 @@ const todayLateValue = document.getElementById("todayLateValue");
 
 const checkInBtn = document.getElementById("checkInBtn");
 const checkOutBtn = document.getElementById("checkOutBtn");
+const gpsChip = document.getElementById("gpsChip");
 const geoFeedback = document.getElementById("geoFeedback");
 const inAppBanner = document.getElementById("inAppBanner");
 const historyList = document.getElementById("historyList");
@@ -221,6 +222,10 @@ async function handleAttendanceAction(type) {
       timeoutMs: 20000,
       targetAccuracy: 20,
       onProgress: (best) => {
+        if (gpsChip) {
+          gpsChip.className = "badge badge-info";
+          gpsChip.textContent = `📍 GPS: ±${best.accuracy}m`;
+        }
         showFeedback(
           "info",
           `កំពុងស្វែងរក GPS... ±${best.accuracy}m / Getting GPS... ±${best.accuracy}m`
@@ -228,6 +233,10 @@ async function handleAttendanceAction(type) {
       },
     });
     const check = validateStoreProximity(coords, currentSettings);
+    if (gpsChip) {
+      gpsChip.className = check.allowed ? "badge badge-success" : "badge badge-danger";
+      gpsChip.textContent = `📍 ${check.distance}m | ±${check.accuracy}m | ${check.allowed ? "In range: Yes" : "In range: No"}`;
+    }
 
     if (!check.allowed) {
       const reasons = [];

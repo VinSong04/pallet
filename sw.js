@@ -1,4 +1,4 @@
-const CACHE_NAME = "cafe-attendance-v7";
+const CACHE_NAME = "cafe-attendance-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -14,6 +14,7 @@ const APP_SHELL = [
   "./js/roles.js",
   "./js/auth-guard.js",
   "./js/login.js",
+  "./js/home-dashboard.js",
   "./js/geo.js",
   "./js/deduction.js",
   "./js/payroll-calc.js",
@@ -27,6 +28,8 @@ const APP_SHELL = [
   "./icons/icon-192.svg",
   "./icons/icon-512.svg"
 ];
+
+const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -47,17 +50,29 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Never cache Firebase / Google APIs or non-GET requests
-  if (
-    event.request.method !== "GET" ||
-    url.origin !== self.location.origin
-  ) {
+  // Cache-first for Google Fonts so Khmer & Inter work offline
+  if (FONT_HOSTS.includes(url.hostname)) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          return res;
+        });
+      })
+    );
     return;
   }
 
-  // Network-first for HTML/JS/CSS so updates deploy cleanly, with cache fallback
+  // Only cache same-origin static assets; never cache Firebase API calls
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
   event.respondWith(
     fetch(event.request)
       .then((res) => {

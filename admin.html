@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#6f4e37" />
+  <meta name="theme-color" content="#1A222C" />
   <title>គ្រប់គ្រងវត្តមាន | Admin Attendance</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
@@ -54,14 +54,16 @@
         </div>
       </div>
 
-      <!-- Attendance Settings Form (Admin only; hidden for Manager) -->
-      <div class="card" id="settingsCard">
-        <div class="card-title">
-          <span>ការកំណត់វត្តមាន / Attendance Settings</span>
-          <button id="useLocationBtn" class="btn btn-secondary btn-sm" type="button">
-            📍 ប្រើទីតាំងបច្ចុប្បន្ន / Use my current location
-          </button>
-        </div>
+      <!-- Attendance Settings Form (Admin only; hidden for Manager; collapsed accordion by default) -->
+      <details class="accordion" id="settingsCard">
+        <summary>ការកំណត់វត្តមាន / Attendance Settings</summary>
+        <div style="margin-top: 12px;">
+          <div class="row-between" style="margin-bottom: 12px;">
+            <span class="text-muted">Store GPS, radius, grace & deduction rules</span>
+            <button id="useLocationBtn" class="btn btn-secondary btn-sm" type="button">
+              📍 ប្រើទីតាំងបច្ចុប្បន្ន / Use my current location
+            </button>
+          </div>
 
         <form id="settingsForm" class="form-grid">
           <div class="form-grid form-grid-2">
@@ -149,11 +151,12 @@
             <span id="settingsFeedback" class="text-muted"></span>
           </div>
         </form>
-      </div>
+        </div>
+      </details>
 
       <!-- Attendance Table & Filters -->
       <div class="card">
-        <div class="card-title">
+        <div class="card-title sticky-actions">
           <span>តារាងវត្តមាន / Attendance Records</span>
           <div class="row-gap">
             <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">
@@ -162,22 +165,25 @@
           </div>
         </div>
 
-        <div class="form-grid form-grid-3" style="margin-bottom: 14px;">
-          <div class="form-group">
-            <label for="filterStartDate">ចាប់ពីថ្ងៃ / Start Date</label>
-            <input id="filterStartDate" class="form-control" type="date" />
+        <details class="accordion" style="background: var(--surface-raised); margin-bottom: 14px;">
+          <summary>តម្រងស្វែងរក / Filters (Date & Staff)</summary>
+          <div class="form-grid form-grid-3" style="margin-top: 12px;">
+            <div class="form-group">
+              <label for="filterStartDate">ចាប់ពីថ្ងៃ / Start Date</label>
+              <input id="filterStartDate" class="form-control" type="date" />
+            </div>
+            <div class="form-group">
+              <label for="filterEndDate">ដល់ថ្ងៃ / End Date</label>
+              <input id="filterEndDate" class="form-control" type="date" />
+            </div>
+            <div class="form-group">
+              <label for="filterStaff">បុគ្គលិក / Staff</label>
+              <select id="filterStaff" class="form-control">
+                <option value="">ទាំងអស់ / All Staff</option>
+              </select>
+            </div>
           </div>
-          <div class="form-group">
-            <label for="filterEndDate">ដល់ថ្ងៃ / End Date</label>
-            <input id="filterEndDate" class="form-control" type="date" />
-          </div>
-          <div class="form-group">
-            <label for="filterStaff">បុគ្គលិក / Staff</label>
-            <select id="filterStaff" class="form-control">
-              <option value="">ទាំងអស់ / All Staff</option>
-            </select>
-          </div>
-        </div>
+        </details>
 
         <div class="table-wrap">
           <table>

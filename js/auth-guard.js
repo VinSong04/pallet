@@ -11,24 +11,14 @@ import { ROLE_CONFIG, PAGE_META, isValidRole, isPageAllowed, getRoleHome } from 
 export const ACCOUNT_DISABLED_MSG =
   "Your account is not set up or is disabled. Please contact the manager. / គណនីរបស់អ្នកមិនទាន់ត្រូវបានរៀបចំ ឬត្រូវបានបិទ។ សូមទាក់ទងអ្នកគ្រប់គ្រង។";
 
-/**
- * Fetch strict user profile from `users/{uid}`.
- * Returns { ok: true, profile } or { ok: false, reason }.
- */
 export async function fetchStrictUserProfile(user) {
   if (!user) return { ok: false, reason: "NO_USER" };
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
-    if (!snap.exists()) {
-      return { ok: false, reason: "MISSING_DOC" };
-    }
+    if (!snap.exists()) return { ok: false, reason: "MISSING_DOC" };
     const data = snap.data();
-    if (data.active === false) {
-      return { ok: false, reason: "DISABLED" };
-    }
-    if (!isValidRole(data.role)) {
-      return { ok: false, reason: "UNKNOWN_ROLE" };
-    }
+    if (data.active === false) return { ok: false, reason: "DISABLED" };
+    if (!isValidRole(data.role)) return { ok: false, reason: "UNKNOWN_ROLE" };
     return {
       ok: true,
       profile: {
@@ -45,40 +35,154 @@ export async function fetchStrictUserProfile(user) {
   }
 }
 
-/**
- * Render role-filtered navigation links + Sign Out button into `.header-actions`.
- */
-export function renderRoleNav(profile, currentPage) {
-  const container = document.querySelector(".header-actions");
-  if (!container) return;
-
-  const allowedPages = ROLE_CONFIG[profile.role]?.pages || [];
-  container.innerHTML = "";
-
+function buildNavLinks(allowedPages, currentPage) {
+  const list = document.createElement("nav");
+  list.className = "nav-list";
   for (const page of allowedPages) {
-    const meta = PAGE_META[page] || { label: page, icon: "" };
+    const meta = PAGE_META[page] || { label: page, icon: "•" };
     const link = document.createElement("a");
     link.href = `./${page}`;
-    link.className = page === currentPage ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
-    link.textContent = `${meta.icon} ${meta.label}`.trim();
-    container.appendChild(link);
+    link.className = page === currentPage ? "nav-link active" : "nav-link";
+    link.innerHTML = `<span>${meta.icon}</span><span>${meta.label}</span>`;
+    list.appendChild(link);
   }
+  return list;
+}
 
-  const logoutBtn = document.createElement("button");
-  logoutBtn.type = "button";
-  logoutBtn.className = "btn btn-secondary btn-sm";
-  logoutBtn.textContent = "ចាកចេញ / Sign Out";
-  logoutBtn.addEventListener("click", async () => {
+function createSignOutButton() {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn btn-secondary";
+  btn.style.width = "100%";
+  btn.textContent = "ចាកចេញ / Sign Out";
+  btn.addEventListener("click", async () => {
     await signOut(auth);
     window.location.replace("./index.html");
   });
-  container.appendChild(logoutBtn);
+  return btn;
 }
 
 /**
- * Protect a page with role-based routing.
- * Calls `onAuthorized(profile)` only when signed in, active, and allowed on `currentPage`.
+ * Render mobile slim header (role badge + hamburger), slide-over drawer,
+ * desktop left sidebar, and staff mobile bottom tab bar from ROLE_CONFIG[role].
  */
+export function renderRoleNav(profile, currentPage) {
+  const allowedPages = ROLE_CONFIG[profile.role]?.pages || [];
+  const headerActions = document.querySelector(".header-actions");
+
+  // 1. Mobile Header Actions: Role Badge + Hamburger
+  if (headerActions) {
+    headerActions.innerHTML = "";
+    const roleBadge = document.createElement("span");
+    roleBadge.className = "badge badge-info";
+    roleBadge.textContent = profile.role.toUpperCase();
+    headerActions.appendChild(roleBadge);
+
+    const hamburger = document.createElement("button");
+    hamburger.type = "button";
+    hamburger.className = "hamburger-btn";
+    hamburger.setAttribute("aria-label", "Open menu");
+    hamburger.textContent = "☰";
+    headerActions.appendChild(hamburger);
+
+    // 2. Mobile Slide-Over Drawer
+    let backdrop = document.getElementById("navBackdrop");
+    let drawer = document.getElementById("navDrawer");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "navBackdrop";
+      backdrop.className = "nav-backdrop hidden";
+      document.body.appendChild(backdrop);
+    }
+    if (!drawer) {
+      drawer = document.createElement("aside");
+      drawer.id = "navDrawer";
+      drawer.className = "nav-drawer hidden";
+      document.body.appendChild(drawer);
+    }
+
+    drawer.innerHTML = `
+      <div>
+        <div class="row-between" style="margin-bottom: 16px;">
+          <div>
+            <strong>${profile.name}</strong>
+            <div class="text-muted">${profile.role.toUpperCase()}</div>
+          </div>
+          <button id="closeDrawerBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close menu">✕</button>
+        </div>
+      </div>
+    `;
+    drawer.firstElementChild.appendChild(buildNavLinks(allowedPages, currentPage));
+    drawer.appendChild(createSignOutButton());
+
+    const toggleDrawer = (open) => {
+      drawer.classList.toggle("hidden", !open);
+      backdrop.classList.toggle("hidden", !open);
+    };
+    hamburger.addEventListener("click", () => toggleDrawer(true));
+    backdrop.addEventListener("click", () => toggleDrawer(false));
+    drawer.querySelector("#closeDrawerBtn").addEventListener("click", () => toggleDrawer(false));
+
+    // 4. Staff Mobile Bottom Tab Bar
+    if (profile.role === "staff") {
+      document.body.classList.add("has-bottom-bar");
+      let tabBar = document.getElementById("staffBottomBar");
+      if (!tabBar) {
+        tabBar = document.createElement("nav");
+        tabBar.id = "staffBottomBar";
+        tabBar.className = "bottom-tab-bar";
+        tabBar.innerHTML = `
+          <a href="./attendance.html" class="bottom-tab-item ${currentPage === "attendance.html" ? "active" : ""}">
+            <span style="font-size:18px;">📍</span><span>Check In</span>
+          </a>
+          <a href="./payslip.html" class="bottom-tab-item ${currentPage === "payslip.html" ? "active" : ""}">
+            <span style="font-size:18px;">💵</span><span>My Payslip</span>
+          </a>
+          <button type="button" id="bottomMenuBtn" class="bottom-tab-item">
+            <span style="font-size:18px;">☰</span><span>Menu</span>
+          </button>
+        `;
+        document.body.appendChild(tabBar);
+        tabBar.querySelector("#bottomMenuBtn").addEventListener("click", () => toggleDrawer(true));
+      }
+    }
+  }
+
+  // 3. Desktop Left Sidebar (wrap .app-header and main into .app-shell once)
+  if (!document.querySelector(".app-shell")) {
+    const header = document.querySelector(".app-header");
+    const main = document.querySelector("main");
+    if (header && main) {
+      const shell = document.createElement("div");
+      shell.className = "app-shell";
+
+      const sidebar = document.createElement("aside");
+      sidebar.className = "app-sidebar no-print";
+      sidebar.innerHTML = `
+        <div>
+          <div class="brand" style="margin-bottom: 24px;">
+            <div class="brand-icon">☕</div>
+            <div>
+              <div class="brand-title">Cafe System</div>
+              <div class="brand-sub">${profile.name} (${profile.role})</div>
+            </div>
+          </div>
+        </div>
+      `;
+      sidebar.firstElementChild.appendChild(buildNavLinks(allowedPages, currentPage));
+      sidebar.appendChild(createSignOutButton());
+
+      const appMain = document.createElement("div");
+      appMain.className = "app-main";
+      header.parentNode.insertBefore(shell, header);
+      appMain.appendChild(header);
+      appMain.appendChild(main);
+      shell.appendChild(sidebar);
+      shell.appendChild(appMain);
+    }
+  }
+}
+
 export function requireRoleGuard(currentPage, onAuthorized) {
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
