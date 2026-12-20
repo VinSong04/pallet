@@ -30,81 +30,18 @@
     </section>
 
     <section id="manageSection" class="hidden">
-      <!-- Add Staff Form -->
-      <div class="card">
-        <div class="card-title">
-          <span>បន្ថែមបុគ្គលិកថ្មី / Add New Staff Account</span>
-        </div>
-        <form id="addStaffForm" class="form-grid">
-          <div class="form-grid form-grid-3">
-            <div class="form-group">
-              <label for="newName">ឈ្មោះ / Name</label>
-              <input id="newName" class="form-control" type="text" required placeholder="e.g. Sokha" />
-            </div>
-            <div class="form-group">
-              <label for="newEmail">អ៊ីមែល / Email</label>
-              <input id="newEmail" class="form-control" type="email" required placeholder="sokha@cafe.com" />
-            </div>
-            <div class="form-group">
-              <label for="newPassword">ពាក្យសម្ងាត់បណ្តោះអាសន្ន / Temp Password</label>
-              <input id="newPassword" class="form-control" type="password" minlength="6" required placeholder="Min 6 chars" />
-            </div>
-          </div>
-
-          <div class="form-grid form-grid-3">
-            <div class="form-group">
-              <label for="newRole">តួនាទី / Role</label>
-              <select id="newRole" class="form-control">
-                <option value="staff">Staff</option>
-                <option value="manager">Manager</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="newSalaryType">ប្រភេទប្រាក់ខែ / Salary Type</label>
-              <select id="newSalaryType" class="form-control">
-                <option value="monthly">ប្រចាំខែ / Monthly</option>
-                <option value="daily">ប្រចាំថ្ងៃ / Daily</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="newBaseSalary">ប្រាក់គោល / Base Salary</label>
-              <input id="newBaseSalary" class="form-control" type="number" min="0" step="any" required placeholder="300" />
-            </div>
-          </div>
-
-          <div class="form-grid form-grid-3">
-            <div class="form-group">
-              <label for="newCurrency">រូបិយប័ណ្ណ / Currency</label>
-              <select id="newCurrency" class="form-control">
-                <option value="USD">USD ($)</option>
-                <option value="KHR">KHR (៛)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="newShiftStart">ម៉ោងចូល / Shift Start</label>
-              <input id="newShiftStart" class="form-control" type="time" value="08:00" required />
-            </div>
-            <div class="form-group">
-              <label for="newShiftEnd">ម៉ោងចេញ / Shift End</label>
-              <input id="newShiftEnd" class="form-control" type="time" value="17:00" required />
-            </div>
-          </div>
-
-          <div class="row-gap">
-            <button id="createStaffBtn" class="btn btn-primary" type="submit">
-              + បង្កើតគណនីបុគ្គលិក / Create Staff Account
-            </button>
-          </div>
-          <div id="createStaffFeedback" class="alert hidden"></div>
-        </form>
-      </div>
-
       <!-- Existing Users & Roles Table -->
       <div class="card">
-        <div class="card-title">
+        <div class="card-title sticky-actions">
           <span>បញ្ជីអ្នកប្រើប្រាស់ & តួនាទី / Users & Roles</span>
-          <button id="refreshUsersBtn" class="btn btn-secondary btn-sm" type="button">ផ្ទុកឡើងវិញ / Refresh</button>
+          <div class="row-gap">
+            <button id="openNewStaffModalBtn" class="btn btn-primary btn-sm" type="button">
+              + បុគ្គលិកថ្មី / New Staff
+            </button>
+            <button id="refreshUsersBtn" class="btn btn-secondary btn-sm" type="button">
+              ផ្ទុកឡើងវិញ / Refresh
+            </button>
+          </div>
         </div>
         <div id="tableFeedback" class="alert hidden" style="margin-bottom: 12px;"></div>
         <div class="table-wrap">
@@ -126,6 +63,84 @@
       </div>
     </section>
   </main>
+
+  <!-- New Staff Popup Modal -->
+  <div id="addStaffModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 640px; max-height: 90vh; overflow-y: auto;">
+      <div class="card-title" style="margin-bottom: 14px;">
+        <span>បន្ថែមបុគ្គលិកថ្មី / Add New Staff Account</span>
+        <button id="closeNewStaffModalBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <form id="addStaffForm" class="form-grid">
+        <div class="form-grid form-grid-3">
+          <div class="form-group">
+            <label for="newName">ឈ្មោះ / Name</label>
+            <input id="newName" class="form-control" type="text" required placeholder="e.g. Sokha" />
+          </div>
+          <div class="form-group">
+            <label for="newEmail">អ៊ីមែល / Email</label>
+            <input id="newEmail" class="form-control" type="email" required placeholder="sokha@cafe.com" />
+          </div>
+          <div class="form-group">
+            <label for="newPassword">ពាក្យសម្ងាត់បណ្តោះអាសន្ន / Temp Password</label>
+            <input id="newPassword" class="form-control" type="password" minlength="6" required placeholder="Min 6 chars" />
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-3">
+          <div class="form-group">
+            <label for="newRole">តួនាទី / Role</label>
+            <select id="newRole" class="form-control">
+              <option value="staff">Staff</option>
+              <option value="manager">Manager</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newSalaryType">ប្រភេទប្រាក់ខែ / Salary Type</label>
+            <select id="newSalaryType" class="form-control">
+              <option value="monthly">ប្រចាំខែ / Monthly</option>
+              <option value="daily">ប្រចាំថ្ងៃ / Daily</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newBaseSalary">ប្រាក់គោល / Base Salary</label>
+            <input id="newBaseSalary" class="form-control" type="number" min="0" step="any" required placeholder="300" />
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-3">
+          <div class="form-group">
+            <label for="newCurrency">រូបិយប័ណ្ណ / Currency</label>
+            <select id="newCurrency" class="form-control">
+              <option value="USD">USD ($)</option>
+              <option value="KHR">KHR (៛)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newShiftStart">ម៉ោងចូល / Shift Start</label>
+            <input id="newShiftStart" class="form-control" type="time" value="08:00" required />
+          </div>
+          <div class="form-group">
+            <label for="newShiftEnd">ម៉ោងចេញ / Shift End</label>
+            <input id="newShiftEnd" class="form-control" type="time" value="17:00" required />
+          </div>
+        </div>
+
+        <div id="createStaffFeedback" class="alert hidden"></div>
+
+        <div class="row-gap" style="justify-content: flex-end; margin-top: 6px;">
+          <button id="cancelNewStaffBtn" class="btn btn-secondary" type="button">
+            បោះបង់ / Cancel
+          </button>
+          <button id="createStaffBtn" class="btn btn-primary" type="submit">
+            + បង្កើតគណនីបុគ្គលិក / Create Staff Account
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script type="module" src="./js/staff-manage.js"></script>
 </body>

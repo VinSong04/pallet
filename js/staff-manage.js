@@ -20,12 +20,32 @@ const loadingSection = document.getElementById("loadingSection");
 const manageSection = document.getElementById("manageSection");
 const headerSub = document.getElementById("headerSub");
 
+const addStaffModal = document.getElementById("addStaffModal");
+const openNewStaffModalBtn = document.getElementById("openNewStaffModalBtn");
+const closeNewStaffModalBtn = document.getElementById("closeNewStaffModalBtn");
+const cancelNewStaffBtn = document.getElementById("cancelNewStaffBtn");
 const addStaffForm = document.getElementById("addStaffForm");
 const createStaffBtn = document.getElementById("createStaffBtn");
 const createStaffFeedback = document.getElementById("createStaffFeedback");
 const usersTableBody = document.getElementById("usersTableBody");
 const tableFeedback = document.getElementById("tableFeedback");
 const refreshUsersBtn = document.getElementById("refreshUsersBtn");
+
+function openNewStaffModal() {
+  hideElAlert(createStaffFeedback);
+  addStaffModal.classList.remove("hidden");
+}
+
+function closeNewStaffModal() {
+  addStaffModal.classList.add("hidden");
+}
+
+openNewStaffModalBtn?.addEventListener("click", openNewStaffModal);
+closeNewStaffModalBtn?.addEventListener("click", closeNewStaffModal);
+cancelNewStaffBtn?.addEventListener("click", closeNewStaffModal);
+addStaffModal?.addEventListener("click", (e) => {
+  if (e.target === addStaffModal) closeNewStaffModal();
+});
 
 let currentAdmin = null;
 let usersList = [];
@@ -274,8 +294,9 @@ addStaffForm.addEventListener("submit", async (e) => {
     document.getElementById("newShiftEnd").value = "17:00";
 
     await loadUsers();
+    closeNewStaffModal();
     showElAlert(
-      createStaffFeedback,
+      tableFeedback,
       "success",
       `បានបង្កើតគណនី ${name} (${role}) ជោគជ័យ! / Created ${name} (${role}) without logging you out.`
     );
