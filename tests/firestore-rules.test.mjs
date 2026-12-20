@@ -219,6 +219,20 @@ try {
   await assertSucceeds(getDoc(doc(adminDb, "auditLogs", "log1")));
   await assertSucceeds(getDoc(doc(adminDb, "staff", "staff1")));
 
+  // 11. settings/backupMeta: admin can read/write; manager and staff are denied
+  await assertSucceeds(
+    setDoc(doc(adminDb, "settings", "backupMeta"), {
+      lastBackupAt: serverTimestamp(),
+      lastBackupBy: "Admin",
+      lastBackupType: "json",
+    })
+  );
+  await assertSucceeds(getDoc(doc(adminDb, "settings", "backupMeta")));
+  await assertFails(getDoc(doc(managerDb, "settings", "backupMeta")));
+  await assertFails(getDoc(doc(staff1Db, "settings", "backupMeta")));
+  await assertFails(setDoc(doc(managerDb, "settings", "backupMeta"), { lastBackupBy: "Mgr" }));
+  await assertFails(setDoc(doc(staff1Db, "settings", "backupMeta"), { lastBackupBy: "Staff" }));
+
   console.log("ALL FIRESTORE RULES TESTS PASSED");
 } finally {
   await testEnv.cleanup();

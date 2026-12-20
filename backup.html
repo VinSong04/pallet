@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1A222C" />
+  <title>Backup & Export | បម្រុងទុក និងនាំចេញ</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">💾</div>
+      <div>
+        <h1 class="brand-title">Backup & Export / បម្រុងទុក</h1>
+        <p class="brand-sub" id="headerSub">Cafe Management System</p>
+      </div>
+    </div>
+    <div class="header-actions"></div>
+  </header>
+
+  <main class="container container-wide">
+    <section id="loadingSection" class="card">
+      <p class="text-muted">Loading... / កំពុងផ្ទុក...</p>
+    </section>
+
+    <section id="backupSection" class="hidden">
+      <div id="offlineBanner" class="alert alert-warning hidden" style="margin-top:0; margin-bottom:14px;">
+        ⚠️ You appear to be offline. Backup & Restore require an active internet connection. / អ្នកកំពុងគ្មានអ៊ីនធឺណិត។
+      </div>
+
+      <!-- Last Backup Status & Privacy Warning -->
+      <div class="card">
+        <div class="card-title">
+          <span>Backup Status / ស្ថានភាពបម្រុងទុក</span>
+          <span id="lastBackupBadge" class="badge badge-muted">Checking...</span>
+        </div>
+        <div class="status-grid" style="margin-bottom: 12px;">
+          <div class="stat-box">
+            <div class="stat-label">Last Backup / លើកចុងក្រោយ</div>
+            <div class="stat-value" id="lastBackupAtVal">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">By / ដោយ</div>
+            <div class="stat-value" id="lastBackupByVal">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Type / ប្រភេទ</div>
+            <div class="stat-value" id="lastBackupTypeVal">—</div>
+          </div>
+        </div>
+        <div id="backupAgeWarning" class="alert alert-warning hidden">
+          ⚠️ No backup in the last 30 days (or never backed up). Please download a full backup now. / មិនទាន់បានបម្រុងទុកលើសពី ៣០ ថ្ងៃហើយ។
+        </div>
+        <div class="alert alert-info" style="margin-bottom: 0;">
+          🔒 <strong>Privacy Notice:</strong> Backup files contain staff salary and personal data and must be kept private. / ឯកសារបម្រុងទុកមានទិន្នន័យប្រាក់ខែ និងត្រូវរក្សាទុកជាការសម្ងាត់។
+        </div>
+      </div>
+
+      <!-- 1. Full Backup (JSON) -->
+      <div class="card">
+        <div class="card-title">
+          <span>1. Full Backup (JSON) / បម្រុងទុកពេញលេញ</span>
+        </div>
+        <p class="text-muted" style="margin-top:0;">
+          Exports <code>users</code>, <code>staff</code>, <code>staffSchedule</code>, <code>settings</code>, <code>attendance</code>, <code>payroll</code>, and <code>auditLogs</code> in paginated batches of 500.
+        </p>
+
+        <div class="form-grid" style="margin-bottom: 12px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input id="encryptBackupChk" type="checkbox" />
+            <span>Encrypt backup (.json.enc using AES-GCM) / អ៊ិនគ្រីបឯកសារ</span>
+          </label>
+          <div id="encryptPasswordGroup" class="form-group hidden" style="max-width: 380px;">
+            <label for="backupPasswordInput">Encryption Password / ពាក្យសម្ងាត់អ៊ិនគ្រីប</label>
+            <input id="backupPasswordInput" class="form-control" type="password" minlength="6" placeholder="Min 6 characters" />
+            <span class="text-muted" style="color: var(--warning);">
+              ⚠️ A lost password cannot be recovered. / បើភ្លេចពាក្យសម្ងាត់ មិនអាចសង្គ្រោះវិញបានទេ។
+            </span>
+          </div>
+        </div>
+
+        <div class="row-gap">
+          <button id="downloadFullBackupBtn" class="btn btn-primary" type="button">
+            ⬇ Download full backup / ទាញយកទាំងអស់
+          </button>
+          <button id="cancelBackupBtn" class="btn btn-danger hidden" type="button">
+            Cancel / បោះបង់
+          </button>
+        </div>
+
+        <div id="backupProgressWrap" class="hidden" style="margin-top: 14px;">
+          <div style="background: var(--bg-base); border: 1px solid var(--border); border-radius: 999px; height: 10px; overflow: hidden;">
+            <div id="backupProgressBar" style="height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease;"></div>
+          </div>
+          <p id="backupProgressText" class="text-muted" style="margin-top: 6px;">Preparing...</p>
+        </div>
+        <div id="backupFeedback" class="alert hidden"></div>
+      </div>
+
+      <!-- 2. Export CSV / Monthly Pack ZIP -->
+      <div class="card">
+        <div class="card-title">
+          <span>2. Export CSV (Excel / Accounting) / នាំចេញ CSV</span>
+        </div>
+        <div class="form-grid form-grid-3" style="margin-bottom: 12px;">
+          <div class="form-group">
+            <label for="csvMonthInput">Month / ខែ</label>
+            <input id="csvMonthInput" class="form-control" type="month" />
+          </div>
+          <div class="form-group">
+            <label for="csvStartDate">Or Start Date / ឬ ចាប់ពីថ្ងៃ</label>
+            <input id="csvStartDate" class="form-control" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="csvEndDate">End Date / ដល់ថ្ងៃ</label>
+            <input id="csvEndDate" class="form-control" type="date" />
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-2" style="margin-bottom: 14px;">
+          <div class="form-group">
+            <label for="csvStaffSelect">Staff / បុគ្គលិក</label>
+            <select id="csvStaffSelect" class="form-control">
+              <option value="">All Staff / ទាំងអស់</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="csvDataType">Data Type / ប្រភេទទិន្នន័យ</label>
+            <select id="csvDataType" class="form-control">
+              <option value="attendance">Attendance / វត្តមាន</option>
+              <option value="payroll">Payroll / ប្រាក់ខែ</option>
+              <option value="summary">Late & Deductions Summary / សង្ខេបយឺត និងកាត់ប្រាក់</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-gap">
+          <button id="exportSingleCsvBtn" class="btn btn-secondary" type="button">
+            ⬇ Export CSV
+          </button>
+          <button id="downloadMonthlyZipBtn" class="btn btn-primary" type="button">
+            📦 Download monthly pack (ZIP) / ទាញយកកញ្ចប់ប្រចាំខែ
+          </button>
+        </div>
+        <div id="csvFeedback" class="alert hidden"></div>
+      </div>
+
+      <!-- 3. Restore (Admin Only) -->
+      <details class="accordion">
+        <summary>3. Restore from Backup (Admin Only) / ស្តារទិន្នន័យវិញ</summary>
+        <div style="margin-top: 14px;">
+          <p class="text-muted" style="margin-top:0;">
+            Upload a <code>.json</code> or <code>.json.enc</code> backup file to inspect a dry-run preview before writing.
+          </p>
+
+          <div class="form-grid form-grid-2" style="margin-bottom: 12px;">
+            <div class="form-group">
+              <label for="restoreFileInput">Backup File (.json or .json.enc)</label>
+              <input id="restoreFileInput" class="form-control" type="file" accept=".json,.enc,application/json" />
+            </div>
+            <div class="form-group hidden" id="restorePasswordGroup">
+              <label for="restorePasswordInput">Decryption Password / ពាក្យសម្ងាត់</label>
+              <input id="restorePasswordInput" class="form-control" type="password" placeholder="Enter backup password" />
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-2" style="margin-bottom: 12px;">
+            <div class="form-group">
+              <label for="restoreModeSelect">Restore Mode / របៀបស្តារ</label>
+              <select id="restoreModeSelect" class="form-control">
+                <option value="merge">Merge (add missing only) — Default</option>
+                <option value="overwrite">Overwrite existing (Danger)</option>
+              </select>
+            </div>
+            <div class="form-group hidden" id="restoreConfirmWordGroup">
+              <label for="restoreConfirmWordInput">Type <code>RESTORE</code> to confirm overwrite</label>
+              <input id="restoreConfirmWordInput" class="form-control" type="text" placeholder="RESTORE" />
+            </div>
+          </div>
+
+          <div class="row-gap" style="margin-bottom: 12px;">
+            <button id="previewRestoreBtn" class="btn btn-secondary" type="button">
+              🔍 Dry-Run Preview / មើលជាមុន
+            </button>
+            <button id="executeRestoreBtn" class="btn btn-danger hidden" type="button">
+              ⚠ Execute Restore / អនុវត្តការស្តារ
+            </button>
+          </div>
+
+          <div id="restorePreviewWrap" class="hidden" style="margin-bottom: 12px;">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Collection</th>
+                    <th>New</th>
+                    <th>Existing (Overwrite)</th>
+                    <th>Skipped</th>
+                  </tr>
+                </thead>
+                <tbody id="restorePreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="restoreFeedback" class="alert hidden"></div>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script type="module" src="./js/backup.js"></script>
+</body>
+</html>

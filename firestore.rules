@@ -89,6 +89,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Backup metadata - admin-only (manager and staff denied)
+    match /settings/backupMeta {
+      allow read, write: if isAdmin();
+    }
+
     // Attendance records: deterministic ID {YYYY-MM-DD}_{uid}_{in|out}
     match /attendance/{docId} {
       allow read: if isAdminOrManager() || (isStaffOrAbove() && resource.data.uid == request.auth.uid);

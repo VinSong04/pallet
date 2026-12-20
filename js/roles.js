@@ -10,6 +10,7 @@ export const ROLE_CONFIG = {
       "admin.html",
       "payroll-admin.html",
       "staff-manage.html",
+      "backup.html",
       "attendance.html",
       "payslip.html",
     ],
@@ -32,6 +33,7 @@ export const PAGE_META = {
   "admin.html": { label: "Attendance Admin", icon: "📋" },
   "payroll-admin.html": { label: "Payroll", icon: "💰" },
   "staff-manage.html": { label: "Staff & Roles", icon: "👥" },
+  "backup.html": { label: "Backup / បម្រុងទុក", icon: "💾" },
 };
 
 export function isValidRole(role) {

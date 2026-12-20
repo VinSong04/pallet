@@ -125,6 +125,27 @@ The entry flow is **Welcome Page (`index.html`) → Login Popup Modal → Role H
 
 ---
 
+## Backup & Export Routine (Free Spark Plan)
+
+- **Monthly Routine**: After finalizing payroll each month, open `backup.html` and click **Download full backup** (optionally encrypted as `.json.enc`).
+- **Two Copies Rule**: Keep at least **2 separate copies** of each monthly backup (e.g., private Google Drive + an encrypted USB drive or second admin account). Never store backups in a public folder.
+- **Regular Restore Test**: Periodically upload a backup file into the **Dry-Run Preview** on `backup.html` to verify the file decrypts and validates cleanly.
+
+### Optional: Automated Scheduled Backups (Blaze Plan Only)
+If you upgrade from the free Spark plan to the **Blaze (pay-as-you-go)** plan, you can schedule automated exports to a Cloud Storage bucket:
+- **Cost Warning**: Cloud Storage + Firestore export reads + Cloud Scheduler incur small monthly charges on Blaze (typically a few cents to a few dollars depending on DB size and retention).
+- **Export command**:
+  ```bash
+  gcloud firestore export gs://YOUR_BACKUP_BUCKET/$(date +%F) --project=cafe-attendance-pos
+  ```
+- **Schedule**: Create a Cloud Scheduler job calling the Firestore `exportDocuments` REST API or a scheduled Cloud Function.
+- **Restore command**:
+  ```bash
+  gcloud firestore import gs://YOUR_BACKUP_BUCKET/YYYY-MM-DD --project=cafe-attendance-pos
+  ```
+
+---
+
 ## Step 4: Manual QA Script (Pre-Production)
 
 1. **Check-In Inside Radius**: Sign in as a non-admin staff user in `index.html` within `radiusMeters` of the store → tap **Check In** → verify record is created in `attendance/{YYYY-MM-DD}_{uid}_in` and duplicate check-in is blocked.
