@@ -1,4 +1,4 @@
-const CACHE_NAME = "cafe-attendance-v20";
+const CACHE_NAME = "cafe-attendance-v21";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -10,7 +10,7 @@ const APP_SHELL = [
   "./payslip.html",
   "./staff-manage.html",
   "./backup.html",
-  "./css/styles.css",
+  "./css/styles.css?v=21",
   "./js/firebase-config.js",
   "./js/roles.js",
   "./js/auth-guard.js",
@@ -77,28 +77,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with no-store for HTML / index.html so entry page is never served stale
-  const isHtml =
-    event.request.mode === "navigate" ||
-    url.pathname.endsWith(".html") ||
-    url.pathname.endsWith("/");
-
-  if (isHtml) {
-    event.respondWith(
-      fetch(new Request(event.request, { cache: "no-store" }))
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          return res;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
-  // Network-first for local JS/CSS/images with cache fallback
+  // Network-first with no-store for all same-origin files (HTML/CSS/JS) so updates apply immediately
   event.respondWith(
-    fetch(event.request)
+    fetch(new Request(event.request, { cache: "no-store" }))
       .then((res) => {
         const clone = res.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
