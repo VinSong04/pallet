@@ -8,7 +8,7 @@ import { getLocalDateString, formatCurrency, formatTime } from "./deduction.js";
 export async function loadHomeDashboard() {
   const todayStr = getLocalDateString(new Date());
   const dateEl = document.getElementById("todayDateSub");
-  if (dateEl) dateEl.textContent = `ថ្ងៃនេះ / Today: ${todayStr}`;
+  if (dateEl) dateEl.textContent = `Today: ${todayStr}`;
 
   const [settings, attSnap, schedSnap] = await Promise.all([
     loadAttendanceSettings(),
@@ -41,7 +41,7 @@ export async function loadHomeDashboard() {
   if (!listEl) return;
 
   if (!checkIns.length) {
-    listEl.innerHTML = `<p class="text-muted">មិនទាន់មានអ្នកកត់ត្រាចូលថ្ងៃនេះទេ / No check-ins recorded today yet.</p>`;
+    listEl.innerHTML = `<p class="text-muted">No check-ins recorded today yet.</p>`;
     return;
   }
 
@@ -50,8 +50,8 @@ export async function loadHomeDashboard() {
     .map((r) => {
       const lateBadge =
         Number(r.lateMinutes || 0) > 0
-          ? `<span class="badge badge-warning">យឺត / Late ${r.lateMinutes}m</span>`
-          : `<span class="badge badge-success">ទាន់ពេល / On Time</span>`;
+          ? `<span class="badge badge-warning">Late ${r.lateMinutes}m</span>`
+          : `<span class="badge badge-success">On Time</span>`;
       return `
         <div class="history-item">
           <div>

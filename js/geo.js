@@ -30,21 +30,18 @@ function mapGeolocationError(err) {
   if (err && err.code === 1) {
     return {
       code: "PERMISSION_DENIED",
-      message:
-        "Location permission denied. Please enable GPS access in your browser settings. / សូមអនុញ្ញាតឱ្យប្រើប្រាស់ទីតាំង GPS នៅក្នុងកម្មវិធីរុករក។",
+      message: "Location permission denied. Please enable GPS access in your browser settings.",
     };
   }
   if (err && err.code === 3) {
     return {
       code: "TIMEOUT",
-      message:
-        "GPS request timed out (20s). Please move near a window or outdoors and retry. / ការស្វែងរកទីតាំង GPS អស់ពេល (២០ វិនាទី)។ សូមព្យាយាមម្តងទៀត។",
+      message: "GPS request timed out (20s). Please move near a window or outdoors and retry.",
     };
   }
   return {
     code: "POSITION_UNAVAILABLE",
-    message:
-      "Unable to determine your location. Please check device GPS. / មិនអាចកំណត់ទីតាំងរបស់អ្នកបានទេ។",
+    message: "Unable to determine your location. Please check device GPS.",
   };
 }
 
@@ -63,7 +60,7 @@ export function watchBestPositionHighAccuracy({
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
       reject({
         code: "UNSUPPORTED",
-        message: "Browser does not support Geolocation / កម្មវិធីរុករកមិនគាំទ្រ GPS ទេ",
+        message: "Browser does not support Geolocation.",
       });
       return;
     }
@@ -94,7 +91,7 @@ export function watchBestPositionHighAccuracy({
         reject({
           code: "TIMEOUT",
           message:
-            "GPS request timed out (20s). Please move near a window or outdoors and retry. / ការស្វែងរកទីតាំង GPS អស់ពេល (២០ វិនាទី)។ សូមព្យាយាមម្តងទៀត។",
+            "GPS request timed out (20s). Please move near a window or outdoors and retry.",
         });
       }
     }

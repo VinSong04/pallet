@@ -89,7 +89,7 @@ function roundMoney(amount, currency = "USD") {
 export function formatCurrency(amount, currency = "USD") {
   const num = Number(amount || 0);
   if (currency === "KHR") {
-    return `${num.toLocaleString()} ៛`;
+    return `${num.toLocaleString()} KHR`;
   }
   return `$${num.toFixed(2)}`;
 }

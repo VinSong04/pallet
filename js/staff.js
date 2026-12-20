@@ -71,7 +71,7 @@ function showFeedback(type, htmlContent, retryType = null) {
     retryBtn.type = "button";
     retryBtn.className = "btn btn-secondary btn-sm";
     retryBtn.style.marginTop = "10px";
-    retryBtn.textContent = "ព្យាយាមម្តងទៀត / Retry";
+    retryBtn.textContent = "Retry";
     retryBtn.addEventListener("click", () => handleAttendanceAction(retryType));
     geoFeedback.appendChild(retryBtn);
   }
@@ -81,10 +81,10 @@ function showFeedback(type, htmlContent, retryType = null) {
 
 function updateTodayUI() {
   const todayStr = getLocalDateString(new Date());
-  todayDateLabel.textContent = `ថ្ងៃនេះ / Today: ${todayStr}`;
+  todayDateLabel.textContent = `Today: ${todayStr}`;
 
   const shiftStart = getStaffShiftStart(currentProfile.uid, currentSettings, currentSchedule);
-  shiftBadge.textContent = `ម៉ោងចូល / Shift: ${shiftStart}`;
+  shiftBadge.textContent = `Shift: ${shiftStart}`;
 
   const inRec = todayRecords.in;
   const outRec = todayRecords.out;
@@ -93,11 +93,11 @@ function updateTodayUI() {
   todayOutValue.textContent = outRec ? formatTime(outRec.timestamp) : "—";
 
   if (inRec && outRec) {
-    todayStatusValue.innerHTML = `<span class="badge badge-muted">ចេញរួច / Checked Out</span>`;
+    todayStatusValue.innerHTML = `<span class="badge badge-muted">Checked Out</span>`;
   } else if (inRec) {
-    todayStatusValue.innerHTML = `<span class="badge badge-success">កំពុងធ្វើការ / Working</span>`;
+    todayStatusValue.innerHTML = `<span class="badge badge-success">Working</span>`;
   } else {
-    todayStatusValue.innerHTML = `<span class="badge badge-warning">មិនទាន់ចូល / Not In</span>`;
+    todayStatusValue.innerHTML = `<span class="badge badge-warning">Not In</span>`;
   }
 
   if (inRec) {
@@ -105,7 +105,7 @@ function updateTodayUI() {
       const dedText = formatCurrency(inRec.deduction, inRec.currency);
       todayLateValue.innerHTML = `<span class="badge badge-danger">${inRec.lateMinutes}m (-${dedText})</span>`;
     } else {
-      todayLateValue.innerHTML = `<span class="badge badge-success">ទាន់ពេល / On Time</span>`;
+      todayLateValue.innerHTML = `<span class="badge badge-success">On Time</span>`;
     }
   } else {
     todayLateValue.textContent = "—";
@@ -153,7 +153,7 @@ async function loadStaffData() {
 
 function renderHistory(records) {
   if (!records.length) {
-    historyList.innerHTML = `<p class="text-muted">មិនទាន់មានទិន្នន័យ / No attendance records yet.</p>`;
+    historyList.innerHTML = `<p class="text-muted">No attendance records yet.</p>`;
     return;
   }
 
@@ -161,13 +161,13 @@ function renderHistory(records) {
     .map((rec) => {
       const isIn = rec.type === "in";
       const typeBadge = isIn
-        ? `<span class="badge badge-success">ចូល / IN</span>`
-        : `<span class="badge badge-info">ចេញ / OUT</span>`;
+        ? `<span class="badge badge-success">IN</span>`
+        : `<span class="badge badge-info">OUT</span>`;
 
       let lateHtml = "";
       if (isIn && rec.lateMinutes > 0) {
         const ded = formatCurrency(rec.deduction, rec.currency);
-        lateHtml = `<span class="badge badge-danger">យឺត / Late ${rec.lateMinutes}m (-${ded})</span>`;
+        lateHtml = `<span class="badge badge-danger">Late ${rec.lateMinutes}m (-${ded})</span>`;
       }
 
       const distText =
@@ -182,7 +182,7 @@ function renderHistory(records) {
               ${lateHtml}
             </div>
             <div class="text-muted" style="margin-top: 3px;">
-              ម៉ោង / Time: ${formatTime(rec.timestamp)} • ចម្ងាយ / Dist: ${distText}
+              Time: ${formatTime(rec.timestamp)} • Dist: ${distText}
             </div>
           </div>
           <div style="font-weight: 700;">${formatTime(rec.timestamp)}</div>
@@ -197,24 +197,24 @@ async function handleAttendanceAction(type) {
   lastAttemptType = type;
 
   if (type === "in" && todayRecords.in) {
-    showFeedback("warning", "អ្នកបានកត់ត្រាចូលរួចហើយថ្ងៃនេះ / You have already checked in today.");
+    showFeedback("warning", "You have already checked in today.");
     return;
   }
   if (type === "out" && !todayRecords.in) {
-    showFeedback("warning", "សូមកត់ត្រាចូលជាមុនសិន / Please check in first before checking out.");
+    showFeedback("warning", "Please check in first before checking out.");
     return;
   }
   if (type === "out" && todayRecords.out) {
-    showFeedback("warning", "អ្នកបានកត់ត្រាចេញរួចហើយថ្ងៃនេះ / You have already checked out today.");
+    showFeedback("warning", "You have already checked out today.");
     return;
   }
 
   isProcessing = true;
   updateTodayUI();
-  showFeedback("info", "កំពុងស្វែងរកទីតាំង GPS... / Getting GPS... (up to 20s)");
+  showFeedback("info", "Getting GPS... (up to 20s)");
 
   const gpsTipHtml =
-    `<div class="text-muted" style="margin-top:6px;">💡 សូមបើកក្នុង Chrome/Safari (កុំប្រើ Telegram/Facebook browser) ហើយបើក Precise Location និង Wi-Fi។ / Open in Chrome/Safari (not Telegram/Facebook browser), turn on Precise Location and Wi-Fi.</div>`;
+    `<div class="text-muted" style="margin-top:6px;">💡 Open in Chrome/Safari (not Telegram/Facebook browser), turn on Precise Location and Wi-Fi.</div>`;
 
   try {
     currentSettings = await loadAttendanceSettings();
@@ -226,10 +226,7 @@ async function handleAttendanceAction(type) {
           gpsChip.className = "badge badge-info";
           gpsChip.textContent = `📍 GPS: ±${best.accuracy}m`;
         }
-        showFeedback(
-          "info",
-          `កំពុងស្វែងរក GPS... ±${best.accuracy}m / Getting GPS... ±${best.accuracy}m`
-        );
+        showFeedback("info", `Getting GPS... ±${best.accuracy}m`);
       },
     });
     const check = validateStoreProximity(coords, currentSettings);
@@ -242,12 +239,12 @@ async function handleAttendanceAction(type) {
       const reasons = [];
       if (!check.withinDistance) {
         reasons.push(
-          `ចម្ងាយឆ្ងាយពេក / Too far from store: <strong>${check.distance}m</strong> (អនុញ្ញាត / Limit: ≤ ${check.radius}m)`
+          `Too far from store: <strong>${check.distance}m</strong> (Limit: ≤ ${check.radius}m)`
         );
       }
       if (!check.acceptableAccuracy) {
         reasons.push(
-          `ភាពជាក់លាក់ GPS ទាប / GPS accuracy too low: <strong>±${check.accuracy}m</strong> (អនុញ្ញាត / Limit: ≤ ${check.maxAccuracy}m)`
+          `GPS accuracy too low: <strong>±${check.accuracy}m</strong> (Limit: ≤ ${check.maxAccuracy}m)`
         );
       }
       showFeedback(
@@ -291,14 +288,14 @@ async function handleAttendanceAction(type) {
     await setDoc(doc(db, "attendance", docId), record);
     await loadStaffData();
 
-    const actionLabel = type === "in" ? "កត់ត្រាចូលជោគជ័យ / Checked In" : "កត់ត្រាចេញជោគជ័យ / Checked Out";
+    const actionLabel = type === "in" ? "Checked In" : "Checked Out";
     showFeedback(
       "success",
-      `<strong>${actionLabel}</strong><br>ចម្ងាយ / Distance: ${check.distance}m (±${check.accuracy}m)`
+      `<strong>${actionLabel}</strong><br>Distance: ${check.distance}m (±${check.accuracy}m)`
     );
   } catch (err) {
     console.error("Attendance error:", err);
-    const msg = err?.message || "Failed to record attendance. / មិនអាចកត់ត្រាបានទេ។";
+    const msg = err?.message || "Failed to record attendance.";
     showFeedback("error", `${msg}${gpsTipHtml}`, lastAttemptType);
   } finally {
     isProcessing = false;
@@ -316,13 +313,13 @@ requireRoleGuard("attendance.html", async (profile) => {
   currentProfile = profile;
   loadingSection.classList.add("hidden");
   staffSection.classList.remove("hidden");
-  staffGreeting.textContent = `សួស្តី / Hello, ${profile.name}`;
+  staffGreeting.textContent = `Hello, ${profile.name}`;
   headerSub.textContent = `${profile.name} (${profile.role})`;
 
   const inApp = detectInAppBrowser();
   if (inApp && inAppBanner) {
     inAppBanner.innerHTML =
-      `⚠️ អ្នកកំពុងបើកក្នុងកម្មវិធី <strong>${inApp}</strong> ដែលអាចធ្វើឱ្យ GPS មិនត្រឹមត្រូវ។ សូមបើកក្នុង <strong>Chrome ឬ Safari</strong>។ / You are using the <strong>${inApp}</strong> in-app browser, which can reduce GPS accuracy. Please open in <strong>Chrome or Safari</strong>.`;
+      `⚠️ You are using the <strong>${inApp}</strong> in-app browser, which can reduce GPS accuracy. Please open in <strong>Chrome or Safari</strong>.`;
     inAppBanner.classList.remove("hidden");
   }
 

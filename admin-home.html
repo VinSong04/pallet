@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="km">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1A222C" />
-  <title>ផ្ទាំងគ្រប់គ្រង | Admin Home</title>
+  <title>Admin Home</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
@@ -17,7 +17,7 @@
     <div class="brand">
       <div class="brand-icon">☕</div>
       <div>
-        <h1 class="brand-title">ផ្ទាំងគ្រប់គ្រង / Admin Home</h1>
+        <h1 class="brand-title">Admin Home</h1>
         <p class="brand-sub" id="headerSub">Cafe System</p>
       </div>
     </div>
@@ -37,55 +37,55 @@
 
     <section id="homeSection" class="hidden">
       <div style="margin-bottom: 16px;">
-        <h2 id="welcomeTitle" style="margin: 0; font-size: 20px;">សួស្តី / Welcome</h2>
+        <h2 id="welcomeTitle" style="margin: 0; font-size: 20px;">Welcome</h2>
         <p id="todayDateSub" class="text-muted" style="margin: 2px 0 0;">—</p>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-top"><span>មកធ្វើការ / Present</span><span class="kpi-icon">✅</span></div>
+          <div class="kpi-top"><span>Present</span><span class="kpi-icon">✅</span></div>
           <div class="kpi-value" id="kpiPresent">—</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>មកយឺត / Late</span><span class="kpi-icon">⏱</span></div>
+          <div class="kpi-top"><span>Late</span><span class="kpi-icon">⏱</span></div>
           <div class="kpi-value" id="kpiLate">—</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>មិនទាន់ចូល / Not In</span><span class="kpi-icon">⏳</span></div>
+          <div class="kpi-top"><span>Not Checked In</span><span class="kpi-icon">⏳</span></div>
           <div class="kpi-value" id="kpiNotIn">—</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>កាត់ប្រាក់ថ្ងៃនេះ / Ded.</span><span class="kpi-icon">💵</span></div>
+          <div class="kpi-top"><span>Deductions Today</span><span class="kpi-icon">💵</span></div>
           <div class="kpi-value" id="kpiDedToday">—</div>
         </div>
       </div>
 
       <div class="card">
-        <h3 class="card-title">សកម្មភាពរហ័ស / Quick Actions</h3>
+        <h3 class="card-title">Quick Actions</h3>
         <div class="action-grid action-grid-2" style="margin-top: 0;">
           <a href="./admin.html" class="btn btn-secondary btn-attendance">
             <span style="font-size: 24px;">📋</span>
-            <span>វត្តមាន / Attendance</span>
+            <span>Attendance</span>
           </a>
           <a href="./payroll-admin.html" class="btn btn-secondary btn-attendance">
             <span style="font-size: 24px;">💰</span>
-            <span>ប្រាក់ខែ / Payroll</span>
+            <span>Payroll</span>
           </a>
           <a href="./staff-manage.html" class="btn btn-secondary btn-attendance">
             <span style="font-size: 24px;">👥</span>
-            <span>បុគ្គលិក / Staff</span>
+            <span>Staff & Roles</span>
           </a>
           <a href="./attendance.html" class="btn btn-primary btn-attendance">
             <span style="font-size: 24px;">📍</span>
-            <span>ចូលធ្វើការ / Check In</span>
+            <span>Check In</span>
           </a>
         </div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>វត្តមានថ្ងៃនេះ / Today's Attendance</span>
-          <a href="./admin.html" class="btn btn-ghost btn-sm">មើលទាំងអស់ / View all →</a>
+          <span>Today's Attendance</span>
+          <a href="./admin.html" class="btn btn-ghost btn-sm">View all →</a>
         </div>
         <div id="todayAttendanceList">
           <div class="skeleton" style="height: 36px; margin-bottom: 8px;"></div>
@@ -103,7 +103,7 @@
       document.getElementById("loadingSection").classList.add("hidden");
       document.getElementById("homeSection").classList.remove("hidden");
       document.getElementById("headerSub").textContent = `${profile.name} (${profile.role})`;
-      document.getElementById("welcomeTitle").textContent = `សួស្តី / Hello, ${profile.name}`;
+      document.getElementById("welcomeTitle").textContent = `Hello, ${profile.name}`;
       await loadHomeDashboard();
     });
   </script>

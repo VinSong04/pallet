@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="km">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1A222C" />
-  <title>បុគ្គលិក & តួនាទី | Staff & Role Management</title>
+  <title>Staff & Role Management</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
@@ -17,7 +17,7 @@
     <div class="brand">
       <div class="brand-icon">👥</div>
       <div>
-        <h1 class="brand-title">បុគ្គលិក & តួនាទី / Staff & Roles</h1>
+        <h1 class="brand-title">Staff & Roles</h1>
         <p class="brand-sub" id="headerSub">Cafe Management System</p>
       </div>
     </div>
@@ -26,20 +26,19 @@
 
   <main class="container container-wide">
     <section id="loadingSection" class="card">
-      <p class="text-muted">កំពុងផ្ទុក... / Loading...</p>
+      <p class="text-muted">Loading...</p>
     </section>
 
     <section id="manageSection" class="hidden">
-      <!-- Existing Users & Roles Table -->
       <div class="card">
         <div class="card-title sticky-actions">
-          <span>បញ្ជីអ្នកប្រើប្រាស់ & តួនាទី / Users & Roles</span>
+          <span>Users & Roles</span>
           <div class="row-gap">
             <button id="openNewStaffModalBtn" class="btn btn-primary btn-sm" type="button">
-              + បុគ្គលិកថ្មី / New Staff
+              + New Staff
             </button>
             <button id="refreshUsersBtn" class="btn btn-secondary btn-sm" type="button">
-              ផ្ទុកឡើងវិញ / Refresh
+              Refresh
             </button>
           </div>
         </div>
@@ -48,15 +47,15 @@
           <table>
             <thead>
               <tr>
-                <th>ឈ្មោះ / Name</th>
-                <th>អ៊ីមែល / Email</th>
-                <th>តួនាទី / Role</th>
-                <th>ស្ថានភាព / Active</th>
-                <th>សកម្មភាព / Actions</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="usersTableBody">
-              <tr><td colspan="5" class="text-muted">កំពុងផ្ទុក... / Loading...</td></tr>
+              <tr><td colspan="5" class="text-muted">Loading...</td></tr>
             </tbody>
           </table>
         </div>
@@ -68,29 +67,29 @@
   <div id="addStaffModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width: 640px; max-height: 90vh; overflow-y: auto;">
       <div class="card-title" style="margin-bottom: 14px;">
-        <span>បន្ថែមបុគ្គលិកថ្មី / Add New Staff Account</span>
+        <span>Add New Staff Account</span>
         <button id="closeNewStaffModalBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close">✕</button>
       </div>
 
       <form id="addStaffForm" class="form-grid">
         <div class="form-grid form-grid-3">
           <div class="form-group">
-            <label for="newName">ឈ្មោះ / Name</label>
+            <label for="newName">Name</label>
             <input id="newName" class="form-control" type="text" required placeholder="e.g. Sokha" />
           </div>
           <div class="form-group">
-            <label for="newEmail">អ៊ីមែល / Email</label>
+            <label for="newEmail">Email</label>
             <input id="newEmail" class="form-control" type="email" required placeholder="sokha@cafe.com" />
           </div>
           <div class="form-group">
-            <label for="newPassword">ពាក្យសម្ងាត់បណ្តោះអាសន្ន / Temp Password</label>
+            <label for="newPassword">Temp Password</label>
             <input id="newPassword" class="form-control" type="password" minlength="6" required placeholder="Min 6 chars" />
           </div>
         </div>
 
         <div class="form-grid form-grid-3">
           <div class="form-group">
-            <label for="newRole">តួនាទី / Role</label>
+            <label for="newRole">Role</label>
             <select id="newRole" class="form-control">
               <option value="staff">Staff</option>
               <option value="manager">Manager</option>
@@ -98,32 +97,32 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="newSalaryType">ប្រភេទប្រាក់ខែ / Salary Type</label>
+            <label for="newSalaryType">Salary Type</label>
             <select id="newSalaryType" class="form-control">
-              <option value="monthly">ប្រចាំខែ / Monthly</option>
-              <option value="daily">ប្រចាំថ្ងៃ / Daily</option>
+              <option value="monthly">Monthly</option>
+              <option value="daily">Daily</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="newBaseSalary">ប្រាក់គោល / Base Salary</label>
+            <label for="newBaseSalary">Base Salary</label>
             <input id="newBaseSalary" class="form-control" type="number" min="0" step="any" required placeholder="300" />
           </div>
         </div>
 
         <div class="form-grid form-grid-3">
           <div class="form-group">
-            <label for="newCurrency">រូបិយប័ណ្ណ / Currency</label>
+            <label for="newCurrency">Currency</label>
             <select id="newCurrency" class="form-control">
               <option value="USD">USD ($)</option>
-              <option value="KHR">KHR (៛)</option>
+              <option value="KHR">KHR</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="newShiftStart">ម៉ោងចូល / Shift Start</label>
+            <label for="newShiftStart">Shift Start</label>
             <input id="newShiftStart" class="form-control" type="time" value="08:00" required />
           </div>
           <div class="form-group">
-            <label for="newShiftEnd">ម៉ោងចេញ / Shift End</label>
+            <label for="newShiftEnd">Shift End</label>
             <input id="newShiftEnd" class="form-control" type="time" value="17:00" required />
           </div>
         </div>
@@ -132,10 +131,10 @@
 
         <div class="row-gap" style="justify-content: flex-end; margin-top: 6px;">
           <button id="cancelNewStaffBtn" class="btn btn-secondary" type="button">
-            បោះបង់ / Cancel
+            Cancel
           </button>
           <button id="createStaffBtn" class="btn btn-primary" type="submit">
-            + បង្កើតគណនីបុគ្គលិក / Create Staff Account
+            + Create Staff Account
           </button>
         </div>
       </form>

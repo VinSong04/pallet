@@ -16,7 +16,7 @@ const payslipList = document.getElementById("payslipList");
 const lateHistoryList = document.getElementById("lateHistoryList");
 
 async function loadMyPayslips(uid) {
-  payslipList.innerHTML = `<div class="card"><p class="text-muted">កំពុងផ្ទុក... / Loading payslips...</p></div>`;
+  payslipList.innerHTML = `<div class="card"><p class="text-muted">Loading payslips...</p></div>`;
 
   const q = query(
     collection(db, "payroll"),
@@ -31,7 +31,7 @@ async function loadMyPayslips(uid) {
   if (!rows.length) {
     payslipList.innerHTML = `
       <div class="card">
-        <p class="text-muted">មិនទាន់មានប័ណ្ណប្រាក់ខែដែលបានបញ្ចប់ (Finalized) នៅឡើយទេ។ / No finalized payslips yet.</p>
+        <p class="text-muted">No finalized payslips yet.</p>
       </div>
     `;
     return;
@@ -42,40 +42,40 @@ async function loadMyPayslips(uid) {
       const cur = r.currency || "USD";
       const statusBadge =
         r.status === "paid"
-          ? `<span class="badge badge-success">បានបង់ / Paid</span>`
-          : `<span class="badge badge-info">បានបញ្ចប់ / Finalized</span>`;
+          ? `<span class="badge badge-success">Paid</span>`
+          : `<span class="badge badge-info">Finalized</span>`;
 
       return `
         <div class="card">
           <div class="card-title">
-            <span>ខែ / Month: ${r.month}</span>
+            <span>Month: ${r.month}</span>
             ${statusBadge}
           </div>
           <div class="status-grid" style="margin-bottom: 12px;">
             <div class="stat-box">
-              <div class="stat-label">ថ្ងៃធ្វើការ / Days</div>
+              <div class="stat-label">Days</div>
               <div class="stat-value">${r.daysWorked}</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">ប្រាក់គោល / Base</div>
+              <div class="stat-label">Base</div>
               <div class="stat-value">${formatCurrency(r.baseSalary, cur)}</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">កាត់យឺត / Late Ded.</div>
+              <div class="stat-label">Late Ded.</div>
               <div class="stat-value">-${formatCurrency(r.totalLateDeduction, cur)}</div>
             </div>
             <div class="stat-box">
-              <div class="stat-label">ប្រាក់សុទ្ធ / Net Pay</div>
+              <div class="stat-label">Net Pay</div>
               <div class="stat-value" style="color: var(--success);">${formatCurrency(r.netPay, cur)}</div>
             </div>
           </div>
           <div class="text-muted">
-            ប្រាក់បន្ថែម / Bonus: +${formatCurrency(r.bonus, cur)} •
-            បើកមុន / Advance: -${formatCurrency(r.advance, cur)} •
-            ផ្សេងៗ / Other: -${formatCurrency(r.otherDeductions, cur)}
-            ${Number(r.waivedDeduction || 0) > 0 ? ` • លើកលែង / Waived: ${formatCurrency(r.waivedDeduction, cur)}` : ""}
+            Bonus: +${formatCurrency(r.bonus, cur)} •
+            Advance: -${formatCurrency(r.advance, cur)} •
+            Other: -${formatCurrency(r.otherDeductions, cur)}
+            ${Number(r.waivedDeduction || 0) > 0 ? ` • Waived: ${formatCurrency(r.waivedDeduction, cur)}` : ""}
           </div>
-          ${r.notes ? `<div class="text-muted" style="margin-top:6px;">កំណត់ចំណាំ / Notes: ${r.notes}</div>` : ""}
+          ${r.notes ? `<div class="text-muted" style="margin-top:6px;">Notes: ${r.notes}</div>` : ""}
         </div>
       `;
     })
@@ -95,7 +95,7 @@ async function loadMyLateHistory(uid) {
     .slice(0, 30);
 
   if (!lateRecords.length) {
-    lateHistoryList.innerHTML = `<p class="text-muted">គ្មានប្រវត្តិមកយឺតទេ / No late arrivals recorded.</p>`;
+    lateHistoryList.innerHTML = `<p class="text-muted">No late arrivals recorded.</p>`;
     return;
   }
 
@@ -103,12 +103,12 @@ async function loadMyLateHistory(uid) {
     .map((r) => {
       const waived = isRecordWaived(r);
       const badge = waived
-        ? `<span class="badge badge-success">លើកលែង / Waived</span>`
+        ? `<span class="badge badge-success">Waived</span>`
         : `<span class="badge badge-danger">-${formatCurrency(r.deduction, r.currency)}</span>`;
       return `
         <div class="history-item">
           <div>
-            <strong>${r.date}</strong> • ចូល / In: ${formatTime(r.timestamp)} • យឺត / Late: ${r.lateMinutes}m
+            <strong>${r.date}</strong> • In: ${formatTime(r.timestamp)} • Late: ${r.lateMinutes}m
             ${r.editReason ? `<div class="text-muted">${r.editReason}</div>` : ""}
           </div>
           <div>${badge}</div>

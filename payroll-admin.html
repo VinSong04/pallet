@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="km">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1A222C" />
-  <title>គ្រប់គ្រងប្រាក់ខែ | Payroll Admin</title>
+  <title>Payroll Admin</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
@@ -17,7 +17,7 @@
     <div class="brand">
       <div class="brand-icon">💵</div>
       <div>
-        <h1 class="brand-title">គ្រប់គ្រងប្រាក់ខែ / Payroll Admin</h1>
+        <h1 class="brand-title">Payroll Admin</h1>
         <p class="brand-sub" id="adminHeaderSub">Cafe Management System</p>
       </div>
     </div>
@@ -26,29 +26,29 @@
 
   <main class="container container-wide no-print">
     <section id="loadingSection" class="card">
-      <p class="text-muted">កំពុងផ្ទុក... / Loading...</p>
+      <p class="text-muted">Loading...</p>
     </section>
 
     <section id="payrollSection" class="hidden">
       <!-- KPI Summary Strip -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-top"><span>បុគ្គលិកសកម្ម / Active Staff</span><span class="kpi-icon">👥</span></div>
+          <div class="kpi-top"><span>Active Staff</span><span class="kpi-icon">👥</span></div>
           <div class="kpi-value" id="kpiStaffCount">0</div>
           <div class="kpi-sub">Active profiles</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>ប្រាក់ខែសុទ្ធសរុប / Total Net Pay</span><span class="kpi-icon">💵</span></div>
+          <div class="kpi-top"><span>Total Net Pay</span><span class="kpi-icon">💵</span></div>
           <div class="kpi-value" id="kpiTotalNetPay">$0.00</div>
           <div class="kpi-sub" id="kpiMonthLabel">Selected month</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>កាត់យឺតសរុប / Late Deductions</span><span class="kpi-icon">⏱</span></div>
+          <div class="kpi-top"><span>Late Deductions</span><span class="kpi-icon">⏱</span></div>
           <div class="kpi-value" id="kpiTotalLateDed">$0.00</div>
           <div class="kpi-sub">Excluding waived</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>ស្ថានភាព / Finalized & Paid</span><span class="kpi-icon">✓</span></div>
+          <div class="kpi-top"><span>Finalized & Paid</span><span class="kpi-icon">✓</span></div>
           <div class="kpi-value" id="kpiFinalizedCount">0 / 0</div>
           <div class="kpi-sub">Locked payrolls</div>
         </div>
@@ -57,23 +57,23 @@
       <!-- Monthly Payroll Controls -->
       <div class="card">
         <div class="card-title">
-          <span>បញ្ជីប្រាក់ខែប្រចាំខែ / Monthly Payroll</span>
+          <span>Monthly Payroll</span>
           <div class="row-gap">
             <input id="payrollMonthInput" class="form-control" type="month" style="width: auto;" />
             <button id="generatePayrollBtn" class="btn btn-primary btn-sm" type="button">
-              ⚡ បង្កើតបញ្ជីប្រាក់ខែ / Generate Payroll
+              ⚡ Generate Payroll
             </button>
           </div>
         </div>
 
         <div class="row-between sticky-actions">
           <div class="row-gap">
-            <button id="finalizeMonthBtn" class="btn btn-success btn-sm" type="button">✓ បញ្ចប់ប្រចាំខែ / Finalize Month</button>
-            <button id="markAllPaidBtn" class="btn btn-primary btn-sm" type="button">💵 បង់ប្រាក់ទាំងអស់ / Mark All Paid</button>
+            <button id="finalizeMonthBtn" class="btn btn-success btn-sm" type="button">✓ Finalize Month</button>
+            <button id="markAllPaidBtn" class="btn btn-primary btn-sm" type="button">💵 Mark All Paid</button>
           </div>
           <div class="row-gap">
             <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">⬇ Export CSV</button>
-            <button id="printAllBtn" class="btn btn-secondary btn-sm" type="button">🖨 បោះពុម្ពទាំងអស់ / Print All</button>
+            <button id="printAllBtn" class="btn btn-secondary btn-sm" type="button">🖨 Print All</button>
           </div>
         </div>
 
@@ -83,23 +83,23 @@
           <table>
             <thead>
               <tr>
-                <th>បុគ្គលិក / Staff</th>
-                <th>ប្រភេទ / Type</th>
-                <th>ថ្ងៃធ្វើការ / Days</th>
-                <th>ប្រាក់គោល / Base</th>
-                <th>យឺត / Late</th>
-                <th>កាត់យឺត / Late Ded.</th>
-                <th>ប្រាក់បន្ថែម / Bonus</th>
-                <th>បើកមុន / Advance</th>
-                <th>កាត់ផ្សេង / Other</th>
-                <th>កំណត់ចំណាំ / Notes</th>
-                <th>ប្រាក់សុទ្ធ / Net Pay</th>
-                <th>ស្ថានភាព / Status</th>
-                <th>សកម្មភាព / Actions</th>
+                <th>Staff</th>
+                <th>Type</th>
+                <th>Days</th>
+                <th>Base</th>
+                <th>Late</th>
+                <th>Late Ded.</th>
+                <th>Bonus</th>
+                <th>Advance</th>
+                <th>Other</th>
+                <th>Notes</th>
+                <th>Net Pay</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="payrollTableBody">
-              <tr><td colspan="13" class="text-muted">ជ្រើសរើសខែ រួចចុច Generate Payroll</td></tr>
+              <tr><td colspan="13" class="text-muted">Select a month and click Generate Payroll.</td></tr>
             </tbody>
           </table>
         </div>
@@ -107,27 +107,27 @@
 
       <!-- Staff Salary Profiles (Collapsed accordion by default) -->
       <details class="accordion">
-        <summary>បុគ្គលិក និងប្រាក់ខែគោល / Staff Salary Profiles</summary>
+        <summary>Staff Salary Profiles</summary>
         <div style="margin-top: 12px;">
           <div class="row-between" style="margin-bottom: 12px;">
             <span class="text-muted">Manage base salary & shift schedule</span>
-            <button id="addStaffBtn" class="btn btn-secondary btn-sm" type="button">+ បន្ថែមបុគ្គលិក / Add Staff</button>
+            <button id="addStaffBtn" class="btn btn-secondary btn-sm" type="button">+ Add Staff</button>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>UID</th>
-                  <th>ឈ្មោះ / Name</th>
-                  <th>តួនាទី / Role</th>
-                  <th>ប្រភេទ / Salary Type</th>
-                  <th>ប្រាក់គោល / Base Salary</th>
-                  <th>ស្ថានភាព / Active</th>
-                  <th>សកម្មភាព / Action</th>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Salary Type</th>
+                  <th>Base Salary</th>
+                  <th>Active</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody id="staffTableBody">
-                <tr><td colspan="7" class="text-muted">កំពុងផ្ទុក... / Loading...</td></tr>
+                <tr><td colspan="7" class="text-muted">Loading...</td></tr>
               </tbody>
             </table>
           </div>
@@ -142,7 +142,7 @@
   <!-- Staff Profile Modal -->
   <div id="staffModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3 class="card-title" id="staffModalTitle">បុគ្គលិក / Staff Profile</h3>
+      <h3 class="card-title" id="staffModalTitle">Staff Profile</h3>
       <form id="staffForm" class="form-grid">
         <div class="form-group">
           <label for="staffUidInput">Firebase UID</label>
@@ -150,57 +150,57 @@
         </div>
         <div class="form-grid form-grid-2">
           <div class="form-group">
-            <label for="staffNameInput">ឈ្មោះ / Name</label>
+            <label for="staffNameInput">Name</label>
             <input id="staffNameInput" class="form-control" type="text" required />
           </div>
           <div class="form-group">
-            <label for="staffRoleInput">តួនាទី / Role</label>
+            <label for="staffRoleInput">Role</label>
             <input id="staffRoleInput" class="form-control" type="text" value="barista" required />
           </div>
         </div>
         <div class="form-grid form-grid-3">
           <div class="form-group">
-            <label for="staffSalaryTypeInput">ប្រភេទ / Type</label>
+            <label for="staffSalaryTypeInput">Type</label>
             <select id="staffSalaryTypeInput" class="form-control">
-              <option value="monthly">ប្រចាំខែ / Monthly</option>
-              <option value="daily">ប្រចាំថ្ងៃ / Daily</option>
+              <option value="monthly">Monthly</option>
+              <option value="daily">Daily</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="staffBaseSalaryInput">ប្រាក់គោល / Base</label>
+            <label for="staffBaseSalaryInput">Base</label>
             <input id="staffBaseSalaryInput" class="form-control" type="number" min="0" step="any" required />
           </div>
           <div class="form-group">
-            <label for="staffCurrencyInput">រូបិយប័ណ្ណ / Currency</label>
+            <label for="staffCurrencyInput">Currency</label>
             <select id="staffCurrencyInput" class="form-control">
               <option value="USD">USD ($)</option>
-              <option value="KHR">KHR (៛)</option>
+              <option value="KHR">KHR</option>
             </select>
           </div>
         </div>
         <div class="form-grid form-grid-3">
           <div class="form-group">
-            <label for="staffShiftStartInput">ម៉ោងចូល / Shift Start</label>
+            <label for="staffShiftStartInput">Shift Start</label>
             <input id="staffShiftStartInput" class="form-control" type="time" value="08:00" required />
           </div>
           <div class="form-group">
-            <label for="staffShiftEndInput">ម៉ោងចេញ / Shift End</label>
+            <label for="staffShiftEndInput">Shift End</label>
             <input id="staffShiftEndInput" class="form-control" type="time" value="17:00" required />
           </div>
           <div class="form-group">
-            <label for="staffWorkDaysInput">ថ្ងៃធ្វើការ / Work Days</label>
+            <label for="staffWorkDaysInput">Work Days</label>
             <input id="staffWorkDaysInput" class="form-control" type="text" value="Mon-Sat" placeholder="Mon-Sat" />
           </div>
         </div>
         <div class="form-group">
           <label style="display: flex; align-items: center; gap: 8px;">
             <input id="staffActiveInput" type="checkbox" checked />
-            <span>សកម្ម / Active Staff</span>
+            <span>Active Staff</span>
           </label>
         </div>
         <div class="row-gap" style="justify-content: flex-end;">
-          <button id="cancelStaffModalBtn" class="btn btn-secondary" type="button">បោះបង់ / Cancel</button>
-          <button class="btn btn-primary" type="submit">រក្សាទុក / Save</button>
+          <button id="cancelStaffModalBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save</button>
         </div>
       </form>
     </div>
@@ -210,7 +210,7 @@
   <div id="lateModal" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width: 600px;">
       <div class="card-title">
-        <span id="lateModalTitle">ថ្ងៃយឺត / Late Days</span>
+        <span id="lateModalTitle">Late Days</span>
         <button id="closeLateModalBtn" class="btn btn-secondary btn-sm" type="button">✕</button>
       </div>
       <div id="lateModalBody" class="table-wrap"></div>
@@ -220,16 +220,16 @@
   <!-- Reopen Reason Modal -->
   <div id="reopenModal" class="modal-backdrop hidden">
     <div class="modal-card">
-      <h3 class="card-title">បើកបញ្ជីប្រាក់ខែឡើងវិញ / Reopen Payroll</h3>
+      <h3 class="card-title">Reopen Payroll</h3>
       <p class="text-muted" id="reopenModalInfo"></p>
       <form id="reopenForm" class="form-grid">
         <div class="form-group">
-          <label for="reopenReasonInput">មូលហេតុ (តម្រូវឱ្យបំពេញ) / Reason (Required)</label>
-          <input id="reopenReasonInput" class="form-control" type="text" required placeholder="e.g. Adjust bonus / កែប្រែប្រាក់បន្ថែម" />
+          <label for="reopenReasonInput">Reason (Required)</label>
+          <input id="reopenReasonInput" class="form-control" type="text" required placeholder="e.g. Adjust bonus" />
         </div>
         <div class="row-gap" style="justify-content: flex-end;">
-          <button id="cancelReopenBtn" class="btn btn-secondary" type="button">បោះបង់ / Cancel</button>
-          <button class="btn btn-danger" type="submit">បើកឡើងវិញ / Reopen</button>
+          <button id="cancelReopenBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button class="btn btn-danger" type="submit">Reopen</button>
         </div>
       </form>
     </div>

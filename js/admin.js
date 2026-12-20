@@ -94,15 +94,15 @@ function renderTierRow(tier = { fromMin: 1, toMin: 15, amount: 1 }) {
   row.style.alignItems = "end";
   row.innerHTML = `
     <div class="form-group">
-      <label>ចាប់ពី (នាទី) / From Min</label>
+      <label>From Min</label>
       <input class="form-control tier-from" type="number" min="1" value="${tier.fromMin ?? 1}" required />
     </div>
     <div class="form-group">
-      <label>ដល់ (នាទី ទទេ=គ្មានដែន) / To Min</label>
+      <label>To Min (empty = ∞)</label>
       <input class="form-control tier-to" type="number" min="1" value="${tier.toMin ?? ""}" placeholder="∞" />
     </div>
     <div class="form-group">
-      <label>ទឹកប្រាក់ / Amount</label>
+      <label>Amount</label>
       <div class="row-gap">
         <input class="form-control tier-amount" type="number" min="0" step="any" value="${tier.amount ?? 0}" required />
         <button type="button" class="btn btn-danger btn-sm remove-row-btn">✕</button>
@@ -123,11 +123,11 @@ function renderStaffShiftRow(uid = "", name = "", shiftStart = "08:00") {
       <input class="form-control shift-uid" type="text" value="${uid}" placeholder="Firebase UID" required />
     </div>
     <div class="form-group">
-      <label>ឈ្មោះ / Staff Name</label>
+      <label>Staff Name</label>
       <input class="form-control shift-name" type="text" value="${name}" placeholder="e.g. Sokha" />
     </div>
     <div class="form-group">
-      <label>ម៉ោងចូល / Shift Start</label>
+      <label>Shift Start</label>
       <div class="row-gap">
         <input class="form-control shift-time" type="time" value="${shiftStart}" required />
         <button type="button" class="btn btn-danger btn-sm remove-row-btn">✕</button>
@@ -189,7 +189,7 @@ function populateStaffFilter(records) {
       staffMap.set(r.uid, r.staffName || r.uid);
     }
   }
-  filterStaff.innerHTML = `<option value="">ទាំងអស់ / All Staff</option>`;
+  filterStaff.innerHTML = `<option value="">All Staff</option>`;
   for (const [uid, name] of staffMap.entries()) {
     const opt = document.createElement("option");
     opt.value = uid;
@@ -241,8 +241,8 @@ function renderTables() {
   }
 
   if (!pairedRows.length) {
-    attendanceTableBody.innerHTML = `<tr><td colspan="10" class="text-muted">មិនមានទិន្នន័យ / No matching records.</td></tr>`;
-    summaryTableBody.innerHTML = `<tr><td colspan="4" class="text-muted">មិនមានទិន្នន័យ / No summary data.</td></tr>`;
+    attendanceTableBody.innerHTML = `<tr><td colspan="10" class="text-muted">No matching records.</td></tr>`;
+    summaryTableBody.innerHTML = `<tr><td colspan="4" class="text-muted">No summary data.</td></tr>`;
     return;
   }
 
@@ -263,7 +263,7 @@ function renderTables() {
       const dedAmount = inRec ? Number(inRec.deduction || 0) : 0;
       let dedHtml = formatCurrency(dedAmount, currency);
       if (inRec?.editReason) {
-        dedHtml += `<br><span class="badge badge-warning" title="Edited by ${inRec.editedByName || ""}: ${inRec.editReason}">កែប្រែ / Edited</span>`;
+        dedHtml += `<br><span class="badge badge-warning" title="Edited by ${inRec.editedByName || ""}: ${inRec.editReason}">Edited</span>`;
       } else if (inRec && inRec.timestamp && typeof inRec.timestamp.toDate === "function" && currentSettings) {
         // Tamper check: recompute expected lateMinutes & deduction against current settings
         const expectedLate = computeLateMinutes(
@@ -285,7 +285,7 @@ function renderTables() {
       const accNum = primary?.accuracy !== undefined ? Number(primary.accuracy) : null;
       let acc = accNum !== null ? `±${accNum}m` : "—";
       if (accNum !== null && accNum > 40) {
-        acc += `<br><span class="badge badge-warning">GPS លម្អៀង / Low GPS accuracy</span>`;
+        acc += `<br><span class="badge badge-warning">Low GPS accuracy</span>`;
       }
       const mapLink =
         primary?.lat !== undefined && primary?.lng !== undefined
@@ -293,7 +293,7 @@ function renderTables() {
           : "—";
 
       const actionHtml = inRec
-        ? `<button class="btn btn-secondary btn-sm edit-ded-btn" data-id="${inRec.id}" type="button">កែប្រែ / Edit</button>`
+        ? `<button class="btn btn-secondary btn-sm edit-ded-btn" data-id="${inRec.id}" type="button">Edit</button>`
         : "—";
 
       return `
@@ -355,7 +355,7 @@ function openEditModal(docId) {
   const rec = rawRecords.find((r) => r.id === docId);
   if (!rec) return;
   editingRecord = rec;
-  editModalInfo.textContent = `${rec.staffName} • ${rec.date} • យឺត / Late: ${rec.lateMinutes || 0}m`;
+  editModalInfo.textContent = `${rec.staffName} • ${rec.date} • Late: ${rec.lateMinutes || 0}m`;
   editDeductionAmount.value = rec.deduction ?? 0;
   editReason.value = rec.editReason || "";
   editModal.classList.remove("hidden");
@@ -431,12 +431,12 @@ addStaffShiftBtn.addEventListener("click", () => renderStaffShiftRow());
 
 useLocationBtn.addEventListener("click", async () => {
   useLocationBtn.disabled = true;
-  settingsFeedback.textContent = "កំពុងយកទីតាំង... / Getting location...";
+  settingsFeedback.textContent = "Getting location...";
   try {
     const pos = await getCurrentPositionHighAccuracy(15000);
     storeLatInput.value = pos.lat;
     storeLngInput.value = pos.lng;
-    settingsFeedback.textContent = `បានកំណត់ទីតាំង (±${pos.accuracy}m) / Location captured`;
+    settingsFeedback.textContent = `Location captured (±${pos.accuracy}m)`;
   } catch (err) {
     settingsFeedback.textContent = err.message || "Failed to get location";
   } finally {
@@ -446,7 +446,7 @@ useLocationBtn.addEventListener("click", async () => {
 
 settingsForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  settingsFeedback.textContent = "កំពុងរក្សាទុក... / Saving...";
+  settingsFeedback.textContent = "Saving...";
 
   const tiers = Array.from(document.querySelectorAll(".tier-row")).map((row) => {
     const toVal = row.querySelector(".tier-to").value;
@@ -493,9 +493,9 @@ settingsForm.addEventListener("submit", async (e) => {
   try {
     await setDoc(doc(db, "settings", "attendance"), payload, { merge: true });
     currentSettings = payload;
-    settingsFeedback.textContent = "រក្សាទុកជោគជ័យ / Settings saved!";
+    settingsFeedback.textContent = "Settings saved!";
   } catch (err) {
-    settingsFeedback.textContent = `បរាជ័យ / Error: ${err.message}`;
+    settingsFeedback.textContent = `Error: ${err.message}`;
   }
 });
 

@@ -94,24 +94,24 @@ function renderStaffTable() {
   if (kpiStaffCount) kpiStaffCount.textContent = String(activeCount);
 
   if (!staffList.length) {
-    staffTableBody.innerHTML = `<tr><td colspan="7" class="text-muted">មិនទាន់មានបុគ្គលិក / No staff profiles yet.</td></tr>`;
+    staffTableBody.innerHTML = `<tr><td colspan="7" class="text-muted">No staff profiles yet.</td></tr>`;
     return;
   }
 
   staffTableBody.innerHTML = staffList
     .map((s) => {
       const activeBadge = s.active
-        ? `<span class="badge badge-success">សកម្ម / Active</span>`
-        : `<span class="badge badge-muted">ផ្អាក / Inactive</span>`;
+        ? `<span class="badge badge-success">Active</span>`
+        : `<span class="badge badge-muted">Inactive</span>`;
       return `
         <tr>
           <td><code style="font-size:11px;">${s.uid}</code></td>
           <td><strong>${s.name || "—"}</strong></td>
           <td>${s.role || "staff"}</td>
-          <td>${s.salaryType === "daily" ? "ប្រចាំថ្ងៃ / Daily" : "ប្រចាំខែ / Monthly"}</td>
+          <td>${s.salaryType === "daily" ? "Daily" : "Monthly"}</td>
           <td>${formatCurrency(s.baseSalary, s.currency)}</td>
           <td>${activeBadge}</td>
-          <td><button class="btn btn-secondary btn-sm edit-staff-btn" data-uid="${s.uid}" type="button">កែប្រែ / Edit</button></td>
+          <td><button class="btn btn-secondary btn-sm edit-staff-btn" data-uid="${s.uid}" type="button">Edit</button></td>
         </tr>
       `;
     })
@@ -128,7 +128,7 @@ async function openStaffModal(uid = null) {
     if (!s) return;
     const schedSnap = await getDoc(doc(db, "staffSchedule", uid));
     const sched = schedSnap.exists() ? schedSnap.data() : {};
-    staffModalTitle.textContent = "កែប្រែបុគ្គលិក / Edit Staff Profile";
+    staffModalTitle.textContent = "Edit Staff Profile";
     staffUidInput.value = s.uid;
     staffUidInput.readOnly = true;
     staffNameInput.value = s.name || "";
@@ -141,7 +141,7 @@ async function openStaffModal(uid = null) {
     staffWorkDaysInput.value = Array.isArray(sched.workDays) ? sched.workDays.join(", ") : (sched.workDays || "Mon-Sat");
     staffActiveInput.checked = s.active !== false;
   } else {
-    staffModalTitle.textContent = "បន្ថែមបុគ្គលិក / Add Staff Profile";
+    staffModalTitle.textContent = "Add Staff Profile";
     staffUidInput.value = "";
     staffUidInput.readOnly = false;
     staffNameInput.value = "";
@@ -181,7 +181,7 @@ async function loadPayrollForMonth() {
   if (!month) return;
   hideAlert();
 
-  payrollTableBody.innerHTML = `<tr><td colspan="13" class="text-muted">កំពុងផ្ទុក... / Loading...</td></tr>`;
+  payrollTableBody.innerHTML = `<tr><td colspan="13" class="text-muted">Loading...</td></tr>`;
   await loadMonthAttendance(month);
 
   const q = query(collection(db, "payroll"), where("month", "==", month));
@@ -194,9 +194,9 @@ async function loadPayrollForMonth() {
 }
 
 function statusBadgeHtml(status) {
-  if (status === "paid") return `<span class="badge badge-success">បានបង់ / Paid</span>`;
-  if (status === "finalized") return `<span class="badge badge-info">បានបញ្ចប់ / Finalized</span>`;
-  return `<span class="badge badge-warning">ព្រាង / Draft</span>`;
+  if (status === "paid") return `<span class="badge badge-success">Paid</span>`;
+  if (status === "finalized") return `<span class="badge badge-info">Finalized</span>`;
+  return `<span class="badge badge-warning">Draft</span>`;
 }
 
 function updatePayrollKpis() {
@@ -220,7 +220,7 @@ function updatePayrollKpis() {
 function renderPayrollTable() {
   updatePayrollKpis();
   if (!payrollRows.length) {
-    payrollTableBody.innerHTML = `<tr><td colspan="13" class="text-muted">មិនទាន់មានបញ្ជីប្រាក់ខែសម្រាប់ខែនេះទេ។ ចុច "Generate Payroll"។ / No payroll generated for this month.</td></tr>`;
+    payrollTableBody.innerHTML = `<tr><td colspan="13" class="text-muted">No payroll generated for this month. Click Generate Payroll.</td></tr>`;
     return;
   }
 
@@ -228,7 +228,7 @@ function renderPayrollTable() {
   if (hasNegative) {
     showAlert(
       "warning",
-      "ប្រយ័ត្ន: មានបុគ្គលិកដែលមានប្រាក់សុទ្ធអវិជ្ជមាន (< 0)។ សូមពិនិត្យមុនពេល Finalize! / Warning: Negative netPay detected."
+      "Warning: Negative netPay detected (< 0). Please review before finalizing."
     );
   }
 
@@ -240,7 +240,7 @@ function renderPayrollTable() {
 
       const waivedNote =
         Number(r.waivedDeduction || 0) > 0
-          ? `<div class="text-muted" style="font-size:11px;">លើកលែង / Waived: ${formatCurrency(r.waivedDeduction, cur)}</div>`
+          ? `<div class="text-muted" style="font-size:11px;">Waived: ${formatCurrency(r.waivedDeduction, cur)}</div>`
           : "";
 
       const inputAttr = isDraft ? "" : "disabled";
@@ -248,7 +248,7 @@ function renderPayrollTable() {
       return `
         <tr data-id="${r.id}">
           <td><strong>${r.staffName}</strong></td>
-          <td>${r.salaryType === "daily" ? "ថ្ងៃ / Daily" : "ខែ / Monthly"}</td>
+          <td>${r.salaryType === "daily" ? "Daily" : "Monthly"}</td>
           <td>${r.daysWorked}</td>
           <td>${formatCurrency(r.baseSalary, cur)}</td>
           <td>
@@ -269,9 +269,9 @@ function renderPayrollTable() {
           <td>${statusBadgeHtml(r.status)}</td>
           <td>
             <div class="row-gap">
-              ${isDraft ? `<button class="btn btn-primary btn-sm save-draft-btn" data-id="${r.id}" type="button">រក្សាទុក / Save</button>` : ""}
-              ${r.status === "finalized" ? `<button class="btn btn-success btn-sm mark-paid-btn" data-id="${r.id}" type="button">បង់ប្រាក់ / Paid</button>` : ""}
-              ${!isDraft ? `<button class="btn btn-danger btn-sm reopen-btn" data-id="${r.id}" type="button">បើកឡើងវិញ / Reopen</button>` : ""}
+              ${isDraft ? `<button class="btn btn-primary btn-sm save-draft-btn" data-id="${r.id}" type="button">Save</button>` : ""}
+              ${r.status === "finalized" ? `<button class="btn btn-success btn-sm mark-paid-btn" data-id="${r.id}" type="button">Paid</button>` : ""}
+              ${!isDraft ? `<button class="btn btn-danger btn-sm reopen-btn" data-id="${r.id}" type="button">Reopen</button>` : ""}
               <button class="btn btn-secondary btn-sm print-one-btn" data-id="${r.id}" type="button">🖨</button>
             </div>
           </td>
@@ -301,29 +301,29 @@ function renderPayrollTable() {
 }
 
 function openLateModal(uid, name) {
-  lateModalTitle.textContent = `ថ្ងៃយឺត / Late Days: ${name} (${payrollMonthInput.value})`;
+  lateModalTitle.textContent = `Late Days: ${name} (${payrollMonthInput.value})`;
   const records = monthAttendanceMap.get(uid) || [];
   const agg = aggregateStaffMonthAttendance(records);
 
   if (!agg.lateDays.length) {
-    lateModalBody.innerHTML = `<p style="padding:12px;" class="text-muted">គ្មានការមកយឺតក្នុងខែនេះទេ / No late days this month.</p>`;
+    lateModalBody.innerHTML = `<p style="padding:12px;" class="text-muted">No late days this month.</p>`;
   } else {
     lateModalBody.innerHTML = `
       <table style="min-width: 100%;">
         <thead>
           <tr>
-            <th>ថ្ងៃ / Date</th>
-            <th>ចូល / Check-In</th>
-            <th>យឺត / Late</th>
-            <th>កាត់ប្រាក់ / Deduction</th>
-            <th>លើកលែង? / Waived</th>
+            <th>Date</th>
+            <th>Check-In</th>
+            <th>Late</th>
+            <th>Deduction</th>
+            <th>Waived?</th>
           </tr>
         </thead>
         <tbody>
           ${agg.lateDays
             .map((d) => {
               const waivedBadge = d.waived
-                ? `<span class="badge badge-success">លើកលែង / Waived</span> <span class="text-muted">(${d.editReason})</span>`
+                ? `<span class="badge badge-success">Waived</span> <span class="text-muted">(${d.editReason})</span>`
                 : "—";
               return `
                 <tr>
@@ -350,7 +350,7 @@ async function generatePayroll() {
 
   const activeStaff = staffList.filter((s) => s.active !== false);
   if (!activeStaff.length) {
-    showAlert("warning", "សូមបន្ថែមបុគ្គលិកសកម្មជាមុនសិន / Please add active staff profiles first.");
+    showAlert("warning", "Please add active staff profiles first.");
     return;
   }
 
@@ -428,7 +428,7 @@ async function generatePayroll() {
     await loadPayrollForMonth();
     showAlert(
       "success",
-      `បានបង្កើត/គណនាឡើងវិញ ${createdOrUpdated} នាក់ (រំលង locked ${skippedLocked}) / Generated ${createdOrUpdated}, skipped locked ${skippedLocked}.`
+      `Generated ${createdOrUpdated} payroll(s), skipped locked ${skippedLocked}.`
     );
   } catch (err) {
     showAlert("error", `Error: ${err.message}`);
@@ -448,7 +448,7 @@ async function saveDraftRow(docId) {
   const notes = rowEl.querySelector(".draft-notes").value.trim();
 
   if (bonus < 0 || advance < 0 || otherDeductions < 0) {
-    showAlert("error", "តម្លៃមិនអាចតិចជាង 0 បានទេ / Amounts cannot be negative.");
+    showAlert("error", "Amounts cannot be negative.");
     return;
   }
 
@@ -463,7 +463,7 @@ async function saveDraftRow(docId) {
 
   if (totals.isNegative) {
     const ok = window.confirm(
-      `ប្រយ័ត្ន: ប្រាក់សុទ្ធរបស់ ${record.staffName} គឺអវិជ្ជមាន (${formatCurrency(totals.netPay, record.currency)})។ រក្សាទុកដែរឬទេ? / Net pay is negative. Save anyway?`
+      `Warning: Net pay for ${record.staffName} is negative (${formatCurrency(totals.netPay, record.currency)}). Save anyway?`
     );
     if (!ok) return;
   }
@@ -492,14 +492,14 @@ async function saveDraftRow(docId) {
 async function finalizeMonth() {
   const drafts = payrollRows.filter((r) => r.status === "draft");
   if (!drafts.length) {
-    showAlert("info", "គ្មានបញ្ជីព្រាងសម្រាប់បញ្ចប់ទេ / No draft records to finalize.");
+    showAlert("info", "No draft records to finalize.");
     return;
   }
 
   const negCount = drafts.filter((r) => Number(r.netPay) < 0).length;
-  const warnText = negCount > 0 ? `\n⚠️ មាន ${negCount} នាក់ប្រាក់សុទ្ធអវិជ្ជមាន!` : "";
+  const warnText = negCount > 0 ? `\n⚠️ ${negCount} staff member(s) have negative net pay!` : "";
   const ok = window.confirm(
-    `តើអ្នកប្រាកដជាចង់ Finalize បញ្ជីប្រាក់ខែ ${drafts.length} នាក់សម្រាប់ខែ ${payrollMonthInput.value} មែនទេ?${warnText}\n\nFinalize ${drafts.length} draft payroll(s)?`
+    `Finalize ${drafts.length} draft payroll(s) for ${payrollMonthInput.value}?${warnText}`
   );
   if (!ok) return;
 
@@ -521,13 +521,13 @@ async function finalizeMonth() {
   });
 
   await loadPayrollForMonth();
-  showAlert("success", `បានបញ្ចប់ (Finalized) ${drafts.length} នាក់ជោគជ័យ!`);
+  showAlert("success", `Finalized ${drafts.length} payroll(s) successfully!`);
 }
 
 async function markSinglePaid(docId) {
   const r = payrollRows.find((x) => x.id === docId);
   if (!r || r.status !== "finalized") return;
-  const ok = window.confirm(`បញ្ជាក់ការបង់ប្រាក់ឱ្យ ${r.staffName} (${formatCurrency(r.netPay, r.currency)})?\nMark as paid?`);
+  const ok = window.confirm(`Mark ${r.staffName} (${formatCurrency(r.netPay, r.currency)}) as paid?`);
   if (!ok) return;
 
   await updateDoc(doc(db, "payroll", docId), {
@@ -551,11 +551,11 @@ async function markSinglePaid(docId) {
 async function markAllPaid() {
   const finalized = payrollRows.filter((r) => r.status === "finalized");
   if (!finalized.length) {
-    showAlert("info", "គ្មានបញ្ជី Finalized សម្រាប់បង់ប្រាក់ទេ / No finalized records to mark paid.");
+    showAlert("info", "No finalized records to mark paid.");
     return;
   }
 
-  const ok = window.confirm(`បញ្ជាក់ការបង់ប្រាក់ទាំងអស់ ${finalized.length} នាក់?\nMark all ${finalized.length} finalized records as paid?`);
+  const ok = window.confirm(`Mark all ${finalized.length} finalized records as paid?`);
   if (!ok) return;
 
   for (const r of finalized) {
@@ -596,29 +596,29 @@ function printPayslips(rows) {
         <div class="payslip-page">
           <div class="row-between" style="border-bottom: 2px solid #333; padding-bottom: 8px; margin-bottom: 12px;">
             <div>
-              <h2 style="margin:0;">☕ ប័ណ្ណប្រាក់ខែ / PAYSLIP</h2>
-              <div style="font-size:13px;">ខែ / Month: <strong>${r.month}</strong></div>
+              <h2 style="margin:0;">☕ PAYSLIP</h2>
+              <div style="font-size:13px;">Month: <strong>${r.month}</strong></div>
             </div>
             <div style="text-align:right; font-size:13px;">
-              <div>បុគ្គលិក / Staff: <strong>${r.staffName}</strong></div>
-              <div>ស្ថានភាព / Status: <strong>${r.status.toUpperCase()}</strong></div>
+              <div>Staff: <strong>${r.staffName}</strong></div>
+              <div>Status: <strong>${r.status.toUpperCase()}</strong></div>
             </div>
           </div>
           <table style="width:100%; min-width:0; border:1px solid #ccc;">
             <tbody>
-              <tr><td>ថ្ងៃធ្វើការ / Days Worked</td><td style="text-align:right;">${r.daysWorked}</td></tr>
-              <tr><td>ប្រាក់គោល / Base Salary (${r.salaryType})</td><td style="text-align:right;">${formatCurrency(r.baseSalary, cur)}</td></tr>
-              <tr><td>ប្រាក់បន្ថែម / Bonus (+)</td><td style="text-align:right;">${formatCurrency(r.bonus, cur)}</td></tr>
-              <tr><td>កាត់យឺត / Late Deduction (${r.lateCount}x / ${r.totalLateMinutes}m) (-)</td><td style="text-align:right;">-${formatCurrency(r.totalLateDeduction, cur)}</td></tr>
-              <tr><td>ប្រាក់បើកមុន / Advance (-)</td><td style="text-align:right;">-${formatCurrency(r.advance, cur)}</td></tr>
-              <tr><td>កាត់ផ្សេងៗ / Other Deductions (-)</td><td style="text-align:right;">-${formatCurrency(r.otherDeductions, cur)}</td></tr>
-              <tr><th>ប្រាក់សុទ្ធ / NET PAY</th><th style="text-align:right; font-size:16px;">${formatCurrency(r.netPay, cur)}</th></tr>
+              <tr><td>Days Worked</td><td style="text-align:right;">${r.daysWorked}</td></tr>
+              <tr><td>Base Salary (${r.salaryType})</td><td style="text-align:right;">${formatCurrency(r.baseSalary, cur)}</td></tr>
+              <tr><td>Bonus (+)</td><td style="text-align:right;">${formatCurrency(r.bonus, cur)}</td></tr>
+              <tr><td>Late Deduction (${r.lateCount}x / ${r.totalLateMinutes}m) (-)</td><td style="text-align:right;">-${formatCurrency(r.totalLateDeduction, cur)}</td></tr>
+              <tr><td>Advance (-)</td><td style="text-align:right;">-${formatCurrency(r.advance, cur)}</td></tr>
+              <tr><td>Other Deductions (-)</td><td style="text-align:right;">-${formatCurrency(r.otherDeductions, cur)}</td></tr>
+              <tr><th>NET PAY</th><th style="text-align:right; font-size:16px;">${formatCurrency(r.netPay, cur)}</th></tr>
             </tbody>
           </table>
-          ${r.notes ? `<p style="font-size:12px; margin-top:8px;">កំណត់ចំណាំ / Notes: ${r.notes}</p>` : ""}
+          ${r.notes ? `<p style="font-size:12px; margin-top:8px;">Notes: ${r.notes}</p>` : ""}
           <div class="payslip-signatures">
-            <div class="sig-line">ហត្ថលេខាអ្នកគ្រប់គ្រង / Employer Signature</div>
-            <div class="sig-line">ហត្ថលេខាបុគ្គលិក / Employee Signature</div>
+            <div class="sig-line">Employer Signature</div>
+            <div class="sig-line">Employee Signature</div>
           </div>
         </div>
       `;

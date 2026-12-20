@@ -25,13 +25,13 @@ export const ROLE_CONFIG = {
 };
 
 export const PAGE_META = {
-  "admin-home.html": { label: "ផ្ទាំងគ្រប់គ្រង / Admin Home", icon: "🏠" },
-  "manager-home.html": { label: "ផ្ទាំងអ្នកគ្រប់គ្រង / Manager Home", icon: "🏠" },
-  "attendance.html": { label: "វត្តមាន / Check In", icon: "📍" },
-  "payslip.html": { label: "ប័ណ្ណប្រាក់ខែ / My Payslip", icon: "💵" },
-  "admin.html": { label: "គ្រប់គ្រងវត្តមាន / Attendance Admin", icon: "📋" },
-  "payroll-admin.html": { label: "គ្រប់គ្រងប្រាក់ខែ / Payroll", icon: "💰" },
-  "staff-manage.html": { label: "បុគ្គលិក & តួនាទី / Staff & Roles", icon: "👥" },
+  "admin-home.html": { label: "Admin Home", icon: "🏠" },
+  "manager-home.html": { label: "Manager Home", icon: "🏠" },
+  "attendance.html": { label: "Check In", icon: "📍" },
+  "payslip.html": { label: "My Payslip", icon: "💵" },
+  "admin.html": { label: "Attendance Admin", icon: "📋" },
+  "payroll-admin.html": { label: "Payroll", icon: "💰" },
+  "staff-manage.html": { label: "Staff & Roles", icon: "👥" },
 };
 
 export function isValidRole(role) {

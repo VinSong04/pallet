@@ -9,7 +9,7 @@ import {
 import { ROLE_CONFIG, PAGE_META, isValidRole, isPageAllowed, getRoleHome } from "./roles.js";
 
 export const ACCOUNT_DISABLED_MSG =
-  "Your account is not set up or is disabled. Please contact the manager. / គណនីរបស់អ្នកមិនទាន់ត្រូវបានរៀបចំ ឬត្រូវបានបិទ។ សូមទាក់ទងអ្នកគ្រប់គ្រង។";
+  "Your account is not set up or is disabled. Please contact the manager.";
 
 export async function fetchStrictUserProfile(user) {
   if (!user) return { ok: false, reason: "NO_USER" };
@@ -54,7 +54,7 @@ function createSignOutButton() {
   btn.type = "button";
   btn.className = "btn btn-secondary";
   btn.style.width = "100%";
-  btn.textContent = "ចាកចេញ / Sign Out";
+  btn.textContent = "Sign Out";
   btn.addEventListener("click", async () => {
     await signOut(auth);
     window.location.replace("./index.html");

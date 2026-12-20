@@ -78,7 +78,7 @@ async function loadUsers() {
 
 function renderUsersTable() {
   if (!usersList.length) {
-    usersTableBody.innerHTML = `<tr><td colspan="5" class="text-muted">មិនទាន់មានអ្នកប្រើប្រាស់ / No users found.</td></tr>`;
+    usersTableBody.innerHTML = `<tr><td colspan="5" class="text-muted">No users found.</td></tr>`;
     return;
   }
 
@@ -87,8 +87,8 @@ function renderUsersTable() {
       const isSelf = u.uid === currentAdmin.uid;
       const isActive = u.active !== false;
       const statusBadge = isActive
-        ? `<span class="badge badge-success">សកម្ម / Active</span>`
-        : `<span class="badge badge-danger">បិទ / Disabled</span>`;
+        ? `<span class="badge badge-success">Active</span>`
+        : `<span class="badge badge-danger">Disabled</span>`;
 
       const roleOptions = ["admin", "manager", "staff"]
         .map((r) => `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`)
@@ -111,10 +111,10 @@ function renderUsersTable() {
           <td>
             <div class="row-gap">
               <button class="btn btn-primary btn-sm save-role-btn" type="button" ${isSelf ? "disabled" : ""}>
-                រក្សាទុក / Save Role
+                Save Role
               </button>
               <button class="btn btn-secondary btn-sm toggle-active-btn" type="button" ${isSelf ? "disabled" : ""}>
-                ${isActive ? "បិទ / Disable" : "បើក / Enable"}
+                ${isActive ? "Disable" : "Enable"}
               </button>
             </div>
           </td>
@@ -146,13 +146,13 @@ async function handleRoleChange(uid, newRole) {
   if (!target) return;
 
   if (uid === currentAdmin.uid) {
-    showElAlert(tableFeedback, "error", "អ្នកមិនអាចប្តូរតួនាទីខ្លួនឯងបានទេ / Cannot change your own role.");
+    showElAlert(tableFeedback, "error", "Cannot change your own role.");
     return;
   }
 
   const oldRole = target.role;
   if (oldRole === newRole) {
-    showElAlert(tableFeedback, "info", "តួនាទីដូចដើម / Role unchanged.");
+    showElAlert(tableFeedback, "info", "Role unchanged.");
     return;
   }
 
@@ -160,7 +160,7 @@ async function handleRoleChange(uid, newRole) {
     showElAlert(
       tableFeedback,
       "error",
-      "ត្រូវតែមាន Admin សកម្មយ៉ាងតិច ១ នាក់ / At least one active admin must always exist."
+      "At least one active admin must always exist."
     );
     renderUsersTable();
     return;
@@ -180,7 +180,7 @@ async function handleRoleChange(uid, newRole) {
       details: { oldRole, newRole },
     });
     await loadUsers();
-    showElAlert(tableFeedback, "success", `បានប្តូរតួនាទី ${target.name} ពី ${oldRole} ទៅ ${newRole} / Role updated.`);
+    showElAlert(tableFeedback, "success", `Updated ${target.name} role from ${oldRole} to ${newRole}.`);
   } catch (err) {
     showElAlert(tableFeedback, "error", `Error: ${err.message}`);
   }
@@ -192,7 +192,7 @@ async function handleToggleActive(uid) {
   if (!target) return;
 
   if (uid === currentAdmin.uid) {
-    showElAlert(tableFeedback, "error", "អ្នកមិនអាចបិទគណនីខ្លួនឯងបានទេ / Cannot deactivate yourself.");
+    showElAlert(tableFeedback, "error", "Cannot deactivate yourself.");
     return;
   }
 
@@ -203,7 +203,7 @@ async function handleToggleActive(uid) {
     showElAlert(
       tableFeedback,
       "error",
-      "ត្រូវតែមាន Admin សកម្មយ៉ាងតិច ១ នាក់ / Cannot deactivate the last active admin."
+      "Cannot deactivate the last active admin."
     );
     return;
   }
@@ -225,7 +225,7 @@ async function handleToggleActive(uid) {
     showElAlert(
       tableFeedback,
       "success",
-      `${target.name}: ${newActive ? "បានបើក / Enabled" : "បានបិទ / Disabled"}`
+      `${target.name}: ${newActive ? "Enabled" : "Disabled"}`
     );
   } catch (err) {
     showElAlert(tableFeedback, "error", `Error: ${err.message}`);
@@ -298,10 +298,9 @@ addStaffForm.addEventListener("submit", async (e) => {
     showElAlert(
       tableFeedback,
       "success",
-      `បានបង្កើតគណនី ${name} (${role}) ជោគជ័យ! / Created ${name} (${role}) without logging you out.`
+      `Created ${name} (${role}) without logging you out.`
     );
   } catch (err) {
-    // Rollback half-created Auth user if Firestore batch failed
     if (createdAuthUser) {
       try {
         await deleteUser(createdAuthUser);
@@ -312,7 +311,7 @@ addStaffForm.addEventListener("submit", async (e) => {
     try {
       await signOut(secondaryAuth);
     } catch (_) {}
-    showElAlert(createStaffFeedback, "error", `បរាជ័យ / Failed: ${err.message}`);
+    showElAlert(createStaffFeedback, "error", `Failed: ${err.message}`);
   } finally {
     createStaffBtn.disabled = false;
   }

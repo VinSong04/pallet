@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="km">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1A222C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>វត្តមានបុគ្គលិក | Staff Attendance</title>
+  <title>Staff Attendance</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
@@ -20,7 +20,7 @@
     <div class="brand">
       <div class="brand-icon">☕</div>
       <div>
-        <h1 class="brand-title">វត្តមានបុគ្គលិក / Staff Attendance</h1>
+        <h1 class="brand-title">Staff Attendance</h1>
         <p class="brand-sub" id="headerSub">Cafe Management System</p>
       </div>
     </div>
@@ -29,7 +29,7 @@
 
   <main class="container">
     <section id="loadingSection" class="card">
-      <p class="text-muted">កំពុងផ្ទុក... / Loading...</p>
+      <p class="text-muted">Loading...</p>
     </section>
 
     <section id="staffSection" class="hidden">
@@ -40,40 +40,40 @@
             <div style="font-size: 18px; font-weight: 700;" id="staffGreeting">—</div>
             <div class="text-muted" id="todayDateLabel">—</div>
           </div>
-          <span id="shiftBadge" class="badge badge-info">ម៉ោងចូល / Shift: —</span>
+          <span id="shiftBadge" class="badge badge-info">Shift: —</span>
         </div>
 
         <div class="status-grid">
           <div class="stat-box">
-            <div class="stat-label">ស្ថានភាព / Status</div>
+            <div class="stat-label">Status</div>
             <div class="stat-value" id="todayStatusValue">—</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">ចូល / Check In</div>
+            <div class="stat-label">Check In</div>
             <div class="stat-value" id="todayInValue">—</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">ចេញ / Check Out</div>
+            <div class="stat-label">Check Out</div>
             <div class="stat-value" id="todayOutValue">—</div>
           </div>
           <div class="stat-box">
-            <div class="stat-label">យឺត & កាត់ប្រាក់ / Late</div>
+            <div class="stat-label">Late & Deduction</div>
             <div class="stat-value" id="todayLateValue">—</div>
           </div>
         </div>
 
         <div class="row-between" style="margin-top: 14px;">
-          <span id="gpsChip" class="badge badge-muted">📍 GPS: រង់ចាំ / Ready</span>
+          <span id="gpsChip" class="badge badge-muted">📍 GPS: Ready</span>
         </div>
 
         <div class="action-grid">
           <button id="checkInBtn" class="btn btn-primary btn-attendance" type="button">
-            <span>កត់ត្រាចូល / Check In</span>
-            <span class="sub-label">ប្រើទីតាំង GPS / Verify Store GPS</span>
+            <span>Check In</span>
+            <span class="sub-label">Verify Store GPS</span>
           </button>
           <button id="checkOutBtn" class="btn btn-secondary btn-attendance" type="button">
-            <span>កត់ត្រាចេញ / Check Out</span>
-            <span class="sub-label">ប្រើទីតាំង GPS / Verify Store GPS</span>
+            <span>Check Out</span>
+            <span class="sub-label">Verify Store GPS</span>
           </button>
         </div>
 
@@ -82,13 +82,13 @@
 
       <div class="card">
         <div class="card-title">
-          <span>ប្រវត្តិថ្មីៗ / Recent History</span>
+          <span>Recent History</span>
           <button id="refreshHistoryBtn" class="btn btn-secondary btn-sm" type="button">
-            ផ្ទុកឡើងវិញ / Refresh
+            Refresh
           </button>
         </div>
         <div id="historyList">
-          <p class="text-muted">មិនទាន់មានទិន្នន័យ / No records yet.</p>
+          <p class="text-muted">No records yet.</p>
         </div>
       </div>
     </section>

@@ -1,0 +1,28 @@
+{
+  "name": "palletos",
+  "version": "1.0.0",
+  "description": "Mobile-first, bilingual (Khmer + English) GPS Staff Attendance PWA built with modular vanilla JS, Firebase Auth, and Cloud Firestore. Designed to run as a static site on **GitHub Pages** (HTTPS) with zero build tools.",
+  "main": "sw.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VinSong04/cafe-attendance-payroll.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/VinSong04/cafe-attendance-payroll/issues"
+  },
+  "homepage": "https://github.com/VinSong04/cafe-attendance-payroll#readme",
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^16.0.1"
+  }
+}
