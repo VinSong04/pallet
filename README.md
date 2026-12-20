@@ -85,9 +85,12 @@ Mobile-first, bilingual (Khmer + English) GPS Staff Attendance PWA built with mo
 
 ---
 
-## Role-Based Routing (`js/roles.js` + `js/auth-guard.js`)
+## Entry Flow & Role-Based Routing (`index.html` + `js/roles.js` + `js/auth-guard.js`)
 
-All users sign in on the single shared login page (`index.html`) and are routed to their role's home page:
+The entry flow is **Welcome Page (`index.html`) → Login Popup Modal → Role Home (`location.replace`)**:
+- Signed-out users see the Welcome screen with live clock, language toggle (`ខ្មែរ / English`), and **Login** button opening an accessible modal (`role="dialog"`, focus trap, `ESC`/backdrop close, bottom sheet on mobile).
+- Already signed-in users see a ~1s Welcome splash with **Continue as `<name>`** and **Switch account** before auto-continuing to `ROLE_CONFIG[role].home`.
+- Signing out returns to the Welcome page (`index.html`).
 
 | Role | Home Page | Allowed Pages | Permissions |
 |---|---|---|---|

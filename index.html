@@ -1,65 +1,136 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="km">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1A222C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Cafe Management Login</title>
+  <title>សូមស្វាគមន៍ | Cafe Attendance & Payroll</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
   <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <main class="login-page">
-    <section id="loadingSection" class="login-card" style="text-align:center;">
-      <div class="login-logo">☕</div>
-      <div class="skeleton" style="width: 60%; margin: 12px auto;"></div>
-      <p class="text-muted" style="margin-top: 8px;">Checking session...</p>
-    </section>
+  <main class="welcome-page">
+    <div class="welcome-top">
+      <span class="badge badge-muted">Cafe POS & HR</span>
+      <button id="langToggleBtn" class="btn btn-ghost btn-sm" type="button">🌐 ខ្មែរ / English</button>
+    </div>
 
-    <section id="loginSection" class="login-card hidden">
-      <div class="row-between" style="margin-bottom: 12px;">
-        <span class="badge badge-muted">Cafe POS & HR</span>
+    <section class="welcome-center welcome-enter">
+      <div class="welcome-logo" aria-hidden="true">☕</div>
+      <h1 id="welcomeTitle" style="font-size: 26px; margin: 0;">
+        ប្រព័ន្ធគ្រប់គ្រងហាងកាហ្វេ<br />Cafe Attendance & Payroll
+      </h1>
+      <p id="welcomeTagline" class="text-muted" style="font-size: 14px; margin: 0;">
+        កត់ត្រាវត្តមាន GPS និងគ្រប់គ្រងប្រាក់ខែ • Smart GPS Attendance & Payroll
+      </p>
+
+      <div id="liveClockBox" class="badge badge-info" style="font-size: 13px; padding: 6px 14px;">
+        —
       </div>
 
-      <div class="login-logo">☕</div>
-      <h1 id="loginTitle" style="text-align:center; font-size: 20px; margin: 0 0 4px;">
-        Cafe Management System
-      </h1>
-      <p id="loginSubtitle" class="text-muted" style="text-align:center; margin: 0 0 20px;">
-        Sign in with your account to continue
-      </p>
+      <!-- Signed-out CTA -->
+      <div id="signedOutCta" style="width: 100%; margin-top: 8px;">
+        <button id="openLoginBtn" class="btn btn-primary welcome-cta" type="button">
+          ចូលប្រើ / Login
+        </button>
+      </div>
+
+      <!-- Already Signed-In Brief Splash (~1s) -->
+      <div id="signedInSplash" class="card hidden" style="width: 100%; margin-top: 8px; text-align: center;">
+        <p id="splashGreeting" style="margin: 0 0 12px; font-weight: 700; font-size: 16px;">—</p>
+        <button id="continueBtn" class="btn btn-primary welcome-cta" type="button">
+          Continue
+        </button>
+        <div style="margin-top: 10px;">
+          <button id="switchAccountBtn" class="btn btn-ghost btn-sm" type="button">
+            ប្តូរគណនី / Switch account
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="welcome-footer">
+      <div id="a2hsHint" class="text-muted hidden" style="color: var(--accent);">
+        📲 Add to Home Screen from your browser menu for quick daily check-in.
+      </div>
+      <div class="text-muted">Version 2.0 • Cafe Management System</div>
+    </footer>
+  </main>
+
+  <!-- Login Popup Modal -->
+  <div id="loginModalBackdrop" class="login-modal-backdrop hidden">
+    <div
+      id="loginModalCard"
+      class="login-modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="loginModalTitle"
+    >
+      <div class="row-between" style="margin-bottom: 14px;">
+        <h2 id="loginModalTitle" style="margin: 0; font-size: 18px;">
+          ចូលប្រើប្រាស់ / Sign In
+        </h2>
+        <button id="closeLoginModalBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close login dialog">
+          ✕
+        </button>
+      </div>
 
       <form id="loginForm" class="form-grid">
         <div class="form-group">
-          <label for="emailInput">Email</label>
-          <input id="emailInput" class="form-control" type="email" required autocomplete="email" placeholder="name@cafe.com" />
+          <label for="emailInput" id="emailLabel">អ៊ីមែល / Email</label>
+          <input
+            id="emailInput"
+            class="form-control"
+            type="email"
+            required
+            autocomplete="username"
+            placeholder="name@cafe.com"
+          />
         </div>
         <div class="form-group">
-          <label for="passwordInput">Password</label>
+          <label for="passwordInput" id="passwordLabel">ពាក្យសម្ងាត់ / Password</label>
           <div class="password-wrap">
-            <input id="passwordInput" class="form-control" type="password" required autocomplete="current-password" placeholder="••••••••" />
-            <button id="togglePasswordBtn" class="password-toggle" type="button" aria-label="Show password">👁</button>
+            <input
+              id="passwordInput"
+              class="form-control"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••"
+            />
+            <button
+              id="togglePasswordBtn"
+              class="password-toggle"
+              type="button"
+              aria-label="Show or hide password"
+            >
+              👁
+            </button>
           </div>
         </div>
-        <button id="loginSubmitBtn" class="btn btn-primary" type="submit" style="margin-top: 4px; width: 100%;">
-          Sign In
+
+        <button id="loginSubmitBtn" class="btn btn-primary" type="submit" style="width: 100%; margin-top: 4px;">
+          <span id="loginBtnSpinner" class="btn-spinner hidden" aria-hidden="true"></span>
+          <span id="loginBtnText">ចូលប្រើ / Login</span>
         </button>
-        <div style="text-align:center; margin-top: 4px;">
+
+        <div style="text-align: center;">
           <button id="forgotPasswordBtn" class="btn btn-ghost btn-sm" type="button">
-            Forgot password?
+            ភ្លេចពាក្យសម្ងាត់? / Forgot password?
           </button>
         </div>
-        <div id="loginFeedback" class="alert hidden"></div>
+
+        <div id="loginFeedback" class="alert hidden" role="status" aria-live="polite"></div>
       </form>
-    </section>
-  </main>
+    </div>
+  </div>
 
   <script type="module" src="./js/login.js"></script>
   <script>

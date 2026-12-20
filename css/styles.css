@@ -325,6 +325,138 @@ body.has-bottom-bar .container {
   max-width: 1240px;
 }
 
+/* Welcome Full-Screen Layout */
+.welcome-page {
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 20%, rgba(26, 34, 44, 0.95) 0%, var(--bg-page) 70%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  text-align: center;
+}
+
+.welcome-top {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.welcome-center {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: auto 0;
+}
+
+.welcome-enter {
+  animation: welcomeFadeUp 0.35s ease-out both;
+}
+
+@keyframes welcomeFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  box-shadow: 0 8px 24px rgba(227, 168, 87, 0.25);
+}
+
+.welcome-cta {
+  width: 100%;
+  min-height: 52px;
+  font-size: var(--fs-16);
+}
+
+.welcome-footer {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-top: var(--sp-4);
+}
+
+/* Login Popup Modal: Bottom Sheet on mobile, Centered Dialog on desktop */
+.login-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 12, 18, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 70;
+  padding: 0;
+}
+
+.login-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  padding: var(--sp-5) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom, 0px));
+  box-shadow: var(--shadow-lg);
+  animation: modalSlideUp 0.25s ease-out both;
+}
+
+@media (min-width: 640px) {
+  .login-modal-backdrop {
+    align-items: center;
+    padding: var(--sp-4);
+  }
+  .login-modal-card {
+    border-radius: var(--radius-card);
+    padding: var(--sp-5);
+  }
+}
+
+@keyframes modalSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(26, 34, 44, 0.3);
+  border-top-color: var(--on-accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 /* Login Full-Screen Layout */
 .login-page {
   min-height: 100vh;
