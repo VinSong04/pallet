@@ -36,56 +36,45 @@
     </section>
 
     <section id="homeSection" class="hidden">
-      <div style="margin-bottom: 16px;">
-        <h2 id="welcomeTitle" style="margin: 0; font-size: 20px;">Welcome</h2>
-        <p id="todayDateSub" class="text-muted" style="margin: 2px 0 0;">—</p>
+      <div class="row-between" style="margin-bottom: 12px;">
+        <h2 id="welcomeTitle" style="margin: 0; font-size: 18px;">Welcome</h2>
+        <span id="todayDateSub" class="text-muted">—</span>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Present</span><span class="kpi-icon">✅</span></div>
-          <div class="kpi-value" id="kpiPresent">—</div>
+      <div class="kpi-grid" style="margin-bottom: 12px; gap: 10px;">
+        <div class="kpi-card" style="padding: 10px 12px;">
+          <div class="kpi-top"><span>Present</span><span>✅</span></div>
+          <div class="kpi-value" id="kpiPresent" style="font-size: 18px;">—</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Late</span><span class="kpi-icon">⏱</span></div>
-          <div class="kpi-value" id="kpiLate">—</div>
+        <div class="kpi-card" style="padding: 10px 12px;">
+          <div class="kpi-top"><span>Late</span><span>⏱</span></div>
+          <div class="kpi-value" id="kpiLate" style="font-size: 18px;">—</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Not Checked In</span><span class="kpi-icon">⏳</span></div>
-          <div class="kpi-value" id="kpiNotIn">—</div>
+        <div class="kpi-card" style="padding: 10px 12px;">
+          <div class="kpi-top"><span>Not In</span><span>⏳</span></div>
+          <div class="kpi-value" id="kpiNotIn" style="font-size: 18px;">—</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Deductions Today</span><span class="kpi-icon">💵</span></div>
-          <div class="kpi-value" id="kpiDedToday">—</div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 class="card-title">Quick Actions</h3>
-        <div class="action-grid action-grid-2" style="margin-top: 0;">
-          <a href="./admin.html" class="btn btn-secondary btn-attendance">
-            <span style="font-size: 24px;">📋</span>
-            <span>Attendance Admin</span>
-          </a>
-          <a href="./attendance.html" class="btn btn-success btn-attendance">
-            <span style="font-size: 24px;">📍</span>
-            <span>Check In</span>
-          </a>
-          <a href="./payslip.html" class="btn btn-secondary btn-attendance">
-            <span style="font-size: 24px;">💵</span>
-            <span>My Payslip</span>
-          </a>
+        <div class="kpi-card" style="padding: 10px 12px;">
+          <div class="kpi-top"><span>Deductions</span><span>💵</span></div>
+          <div class="kpi-value" id="kpiDedToday" style="font-size: 18px;">—</div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">
+      <div class="card" style="padding: 12px 16px; margin-bottom: 12px;">
+        <div class="action-grid action-grid-2" style="margin-top: 0; gap: 8px;">
+          <a href="./admin.html" class="btn btn-secondary" style="min-height: 46px;">📋 Attendance</a>
+          <a href="./attendance.html" class="btn btn-success" style="min-height: 46px;">📍 Check In</a>
+          <a href="./payslip.html" class="btn btn-secondary" style="min-height: 46px;">💵 My Payslip</a>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 12px 16px; margin-bottom: 0;">
+        <div class="card-title" style="margin-bottom: 8px;">
           <span>Today's Attendance</span>
           <a href="./admin.html" class="btn btn-ghost btn-sm">View all →</a>
         </div>
         <div id="todayAttendanceList">
-          <div class="skeleton" style="height: 36px; margin-bottom: 8px;"></div>
-          <div class="skeleton" style="height: 36px;"></div>
+          <div class="skeleton" style="height: 32px; margin-bottom: 6px;"></div>
         </div>
       </div>
     </section>
