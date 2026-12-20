@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Payroll Unit Tests</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <h1 class="card-title">Payroll Unit Test Runner</h1>
+      <div id="results">Running...</div>
+    </div>
+  </main>
+  <script type="module">
+    import { aggregateStaffMonthAttendance, computePayrollTotals, isRecordWaived } from "../js/payroll-calc.js";
+
+    function eq(actual, expected, label) {
+      if (actual !== expected) {
+        throw new Error(`${label}: expected ${expected}, got ${actual}`);
+      }
+    }
+
+    const tests = [
+      {
+        name: "3 late days (fixed + tiered), 1 waived, 2 on-time",
+        run() {
+          const agg = aggregateStaffMonthAttendance([
+            { id: "1", type: "in", date: "2026-12-01", lateMinutes: 0, deduction: 0 },
+            { id: "2", type: "in", date: "2026-12-02", lateMinutes: 12, deduction: 1 },
+            { id: "3", type: "in", date: "2026-12-03", lateMinutes: 20, deduction: 0, originalDeduction: 2, editReason: "Rain" },
+            { id: "4", type: "in", date: "2026-12-04", lateMinutes: 35, deduction: 5 },
+            { id: "5", type: "in", date: "2026-12-05", lateMinutes: 0, deduction: 0 },
+            { id: "6", type: "out", date: "2026-12-05", lateMinutes: 0, deduction: 0 },
+          ]);
+          eq(agg.daysWorked, 5, "daysWorked");
+          eq(agg.lateCount, 3, "lateCount");
+          eq(agg.totalLateMinutes, 67, "totalLateMinutes");
+          eq(agg.totalLateDeduction, 6, "totalLateDeduction");
+          eq(agg.waivedDeduction, 2, "waivedDeduction");
+        },
+      },
+      {
+        name: "Monthly salary netPay calculation",
+        run() {
+          const t = computePayrollTotals({
+            staff: { baseSalary: 300, salaryType: "monthly", currency: "USD" },
+            daysWorked: 26,
+            totalLateDeduction: 6,
+            bonus: 25,
+            advance: 50,
+            otherDeductions: 4,
+          });
+          eq(t.baseSalary, 300, "baseSalary");
+          eq(t.netPay, 265, "netPay");
+          eq(t.isNegative, false, "isNegative");
+        },
+      },
+      {
+        name: "Daily salary = dailyRate * daysWorked",
+        run() {
+          const t = computePayrollTotals({
+            staff: { baseSalary: 12.5, salaryType: "daily", currency: "USD" },
+            daysWorked: 20,
+            totalLateDeduction: 5,
+            bonus: 10,
+          });
+          eq(t.baseSalary, 250, "baseSalary");
+          eq(t.netPay, 255, "netPay");
+        },
+      },
+      {
+        name: "Negative netPay sets isNegative = true",
+        run() {
+          const t = computePayrollTotals({
+            staff: { baseSalary: 100, salaryType: "monthly", currency: "USD" },
+            daysWorked: 10,
+            totalLateDeduction: 20,
+            advance: 100,
+          });
+          eq(t.netPay, -20, "netPay");
+          eq(t.isNegative, true, "isNegative");
+        },
+      },
+      {
+        name: "KHR currency rounding to whole riels",
+        run() {
+          const t = computePayrollTotals({
+            staff: { baseSalary: 40000, salaryType: "daily", currency: "KHR" },
+            daysWorked: 25,
+            totalLateDeduction: 8000,
+            bonus: 20000,
+            advance: 100000,
+          });
+          eq(t.baseSalary, 1000000, "baseSalary");
+          eq(t.netPay, 912000, "netPay");
+        },
+      },
+      {
+        name: "isRecordWaived helper",
+        run() {
+          eq(isRecordWaived({ deduction: 0, originalDeduction: 2, editReason: "Approved" }), true, "waived");
+          eq(isRecordWaived({ deduction: 1, originalDeduction: 2, editReason: "Reduced" }), false, "reduced");
+          eq(isRecordWaived({ deduction: 0 }), false, "zero");
+        },
+      },
+    ];
+
+    const out = tests.map((t) => {
+      try {
+        t.run();
+        return `<div class="alert alert-success">PASS: ${t.name}</div>`;
+      } catch (e) {
+        return `<div class="alert alert-error">FAIL: ${t.name} — ${e.message}</div>`;
+      }
+    });
+    document.getElementById("results").innerHTML = out.join("");
+  </script>
+</body>
+</html>

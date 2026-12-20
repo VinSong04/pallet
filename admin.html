@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6f4e37" />
+  <title>គ្រប់គ្រងវត្តមាន | Admin Attendance</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">☕</div>
+      <div>
+        <h1 class="brand-title">គ្រប់គ្រងវត្តមាន / Admin Attendance</h1>
+        <p class="brand-sub" id="adminHeaderSub">Cafe Management System</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="./index.html" class="btn btn-secondary btn-sm">
+        ទំព័របុគ្គលិក / Staff View
+      </a>
+      <a href="./payroll-admin.html" class="btn btn-secondary btn-sm">
+        💵 ប្រាក់ខែ / Payroll
+      </a>
+      <button id="logoutBtn" class="btn btn-secondary btn-sm hidden" type="button">
+        ចាកចេញ / Sign Out
+      </button>
+    </div>
+  </header>
+
+  <main class="container container-wide">
+    <section id="loadingSection" class="card">
+      <p class="text-muted">កំពុងផ្ទុក... / Loading...</p>
+    </section>
+
+    <section id="loginSection" class="card hidden" style="max-width: 480px; margin: 24px auto;">
+      <h2 class="card-title">ចូលប្រើប្រាស់អ្នកគ្រប់គ្រង / Admin Sign In</h2>
+      <form id="loginForm" class="form-grid">
+        <div class="form-group">
+          <label for="emailInput">អ៊ីមែល / Email</label>
+          <input id="emailInput" class="form-control" type="email" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="passwordInput">ពាក្យសម្ងាត់ / Password</label>
+          <input id="passwordInput" class="form-control" type="password" required autocomplete="current-password" />
+        </div>
+        <button id="loginSubmitBtn" class="btn btn-primary" type="submit">
+          ចូលប្រើប្រាស់ / Sign In
+        </button>
+        <div id="loginError" class="alert alert-error hidden"></div>
+      </form>
+    </section>
+
+    <section id="deniedSection" class="card hidden">
+      <div class="alert alert-error" style="margin-top: 0;">
+        <strong>គ្មានសិទ្ធិចូលប្រើ / Access Denied:</strong>
+        ទំព័រនេះសម្រាប់តែ Admin ប៉ុណ្ណោះ។ / This page is restricted to users with <code>role: "admin"</code>.
+      </div>
+    </section>
+
+    <section id="adminSection" class="hidden">
+      <!-- Attendance Settings Form -->
+      <div class="card">
+        <div class="card-title">
+          <span>ការកំណត់វត្តមាន / Attendance Settings</span>
+          <button id="useLocationBtn" class="btn btn-secondary btn-sm" type="button">
+            📍 ប្រើទីតាំងបច្ចុប្បន្ន / Use my current location
+          </button>
+        </div>
+
+        <form id="settingsForm" class="form-grid">
+          <div class="form-grid form-grid-3">
+            <div class="form-group">
+              <label for="storeLat">រយៈទទឹងហាង / Store Latitude</label>
+              <input id="storeLat" class="form-control" type="number" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="storeLng">រយៈបណ្តោយហាង / Store Longitude</label>
+              <input id="storeLng" class="form-control" type="number" step="any" required />
+            </div>
+            <div class="form-group">
+              <label for="radiusMeters">ចម្ងាយអនុញ្ញាត (ម៉ែត្រ) / Radius (m)</label>
+              <input id="radiusMeters" class="form-control" type="number" min="5" step="1" required />
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3">
+            <div class="form-group">
+              <label for="graceMinutes">នាទីអនុគ្រោះ / Grace Minutes</label>
+              <input id="graceMinutes" class="form-control" type="number" min="0" step="1" required />
+            </div>
+            <div class="form-group">
+              <label for="defaultShiftStart">ម៉ោងចូលលំនាំដើម / Default Shift Start</label>
+              <input id="defaultShiftStart" class="form-control" type="time" required />
+            </div>
+            <div class="form-group">
+              <label for="currencySelect">រូបិយប័ណ្ណ / Currency</label>
+              <select id="currencySelect" class="form-control">
+                <option value="USD">USD ($)</option>
+                <option value="KHR">KHR (៛)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3">
+            <div class="form-group">
+              <label for="deductionMode">វិធីកាត់ប្រាក់ / Deduction Mode</label>
+              <select id="deductionMode" class="form-control">
+                <option value="fixed">ថេរ / Fixed Amount</option>
+                <option value="perMinute">តាមនាទី / Per Minute</option>
+                <option value="tiered">តាមកម្រិត / Tiered</option>
+              </select>
+            </div>
+            <div class="form-group" id="fixedAmountGroup">
+              <label for="fixedAmount">ចំនួនថេរ / Fixed Amount</label>
+              <input id="fixedAmount" class="form-control" type="number" min="0" step="any" />
+            </div>
+            <div class="form-group hidden" id="perMinuteGroup">
+              <label for="perMinuteAmount">ក្នុង ១ នាទី / Per Minute Amount</label>
+              <input id="perMinuteAmount" class="form-control" type="number" min="0" step="any" />
+            </div>
+          </div>
+
+          <!-- Tiered Rules -->
+          <div id="tiersGroup" class="hidden">
+            <div class="row-between" style="margin-bottom: 8px;">
+              <label style="font-size: 13px; font-weight: 600;">កម្រិតកាត់ប្រាក់ / Deduction Tiers</label>
+              <button id="addTierBtn" class="btn btn-secondary btn-sm" type="button">+ បន្ថែមកម្រិត / Add Tier</button>
+            </div>
+            <div id="tiersContainer" class="form-grid"></div>
+          </div>
+
+          <!-- Staff Shift Start Times -->
+          <div>
+            <div class="row-between" style="margin-bottom: 8px;">
+              <label style="font-size: 13px; font-weight: 600;">ម៉ោងចូលតាមបុគ្គលិក / Shift Start Per Staff</label>
+              <button id="addStaffShiftBtn" class="btn btn-secondary btn-sm" type="button">+ បន្ថែមបុគ្គលិក / Add Staff Shift</button>
+            </div>
+            <div id="staffShiftsContainer" class="form-grid"></div>
+          </div>
+
+          <div class="row-gap">
+            <button id="saveSettingsBtn" class="btn btn-primary" type="submit">
+              រក្សាទុកការកំណត់ / Save Settings
+            </button>
+            <span id="settingsFeedback" class="text-muted"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Attendance Table & Filters -->
+      <div class="card">
+        <div class="card-title">
+          <span>តារាងវត្តមាន / Attendance Records</span>
+          <div class="row-gap">
+            <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">
+              ⬇ ទាញយក CSV / Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="form-grid form-grid-3" style="margin-bottom: 14px;">
+          <div class="form-group">
+            <label for="filterStartDate">ចាប់ពីថ្ងៃ / Start Date</label>
+            <input id="filterStartDate" class="form-control" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="filterEndDate">ដល់ថ្ងៃ / End Date</label>
+            <input id="filterEndDate" class="form-control" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="filterStaff">បុគ្គលិក / Staff</label>
+            <select id="filterStaff" class="form-control">
+              <option value="">ទាំងអស់ / All Staff</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ថ្ងៃ / Date</th>
+                <th>បុគ្គលិក / Staff</th>
+                <th>ចូល / In</th>
+                <th>ចេញ / Out</th>
+                <th>យឺត / Late</th>
+                <th>កាត់ប្រាក់ / Deduction</th>
+                <th>ចម្ងាយ / Distance</th>
+                <th>ភាពជាក់លាក់ / Accuracy</th>
+                <th>ផែនទី / Map</th>
+                <th>សកម្មភាព / Action</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceTableBody">
+              <tr><td colspan="10" class="text-muted">កំពុងផ្ទុក... / Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Monthly Summary Per Staff -->
+      <div class="card">
+        <div class="card-title">
+          <span>សង្ខេបប្រចាំខែតាមបុគ្គលិក / Monthly Summary Per Staff</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>បុគ្គលិក / Staff</th>
+                <th>ថ្ងៃធ្វើការ / Days Worked</th>
+                <th>យឺតសរុប (នាទី) / Total Late (min)</th>
+                <th>កាត់ប្រាក់សរុប / Total Deduction</th>
+              </tr>
+            </thead>
+            <tbody id="summaryTableBody">
+              <tr><td colspan="4" class="text-muted">មិនទាន់មានទិន្នន័យ / No data</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit / Waive Deduction Modal -->
+  <div id="editModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="card-title" style="margin-bottom: 10px;">កែប្រែ ឬ លើកលែងការកាត់ប្រាក់ / Edit or Waive Deduction</h3>
+      <p class="text-muted" id="editModalInfo" style="margin-top: 0;"></p>
+      <form id="editDeductionForm" class="form-grid">
+        <div class="form-group">
+          <label for="editDeductionAmount">ចំនួនទឹកប្រាក់ថ្មី / New Deduction Amount (0 = Waive)</label>
+          <input id="editDeductionAmount" class="form-control" type="number" min="0" step="any" required />
+        </div>
+        <div class="form-group">
+          <label for="editReason">មូលហេតុ (តម្រូវឱ្យបំពេញ) / Reason (Required)</label>
+          <input id="editReason" class="form-control" type="text" required placeholder="e.g. Rain delay / ភ្លៀងខ្លាំង" />
+        </div>
+        <div class="row-between" style="margin-top: 6px;">
+          <button id="waiveZeroBtn" class="btn btn-secondary btn-sm" type="button">
+            លើកលែង (0) / Waive to 0
+          </button>
+          <div class="row-gap">
+            <button id="cancelEditBtn" class="btn btn-secondary" type="button">បោះបង់ / Cancel</button>
+            <button id="saveEditBtn" class="btn btn-primary" type="submit">រក្សាទុក / Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./js/admin.js"></script>
+</body>
+</html>

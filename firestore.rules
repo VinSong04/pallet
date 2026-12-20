@@ -1,0 +1,137 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Admin is determined exclusively by users/{uid}.role == 'admin'.
+    // Normal users can never write to users/{uid}, preventing self-promotion.
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function attendanceSettings() {
+      return get(/databases/$(database)/documents/settings/attendance).data;
+    }
+
+    function hasValidAttendanceFields(data) {
+      return data.keys().hasAll([
+        'uid', 'staffName', 'date', 'type', 'timestamp',
+        'lat', 'lng', 'accuracy', 'distance',
+        'shiftStart', 'lateMinutes', 'deduction', 'deductionMode', 'currency'
+      ])
+      && data.uid is string
+      && data.staffName is string
+      && data.date is string
+      && data.type in ['in', 'out']
+      && data.lat is number
+      && data.lng is number
+      && data.accuracy is number
+      && data.distance is number
+      && data.lateMinutes is number
+      && data.lateMinutes >= 0
+      && data.deduction is number
+      && data.deduction >= 0;
+    }
+
+    // User profiles (roles: "staff" | "admin") - never self-writable
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Staff shift schedule (shiftStart, shiftEnd, workDays) - staff read own, admin read/write
+    match /staffSchedule/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Staff salary profiles (baseSalary, salaryType, etc.) - admin-only
+    match /staff/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // Attendance settings (store location, radius, grace, deduction rules)
+    match /settings/attendance {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Attendance records: deterministic ID {YYYY-MM-DD}_{uid}_{in|out}
+    match /attendance/{docId} {
+      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+
+      // Prevent duplicate check-in/out on same day via deterministic docId;
+      // require server request.time, valid radius/accuracy, and prior check-in for check-out.
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.timestamp == request.time
+        && hasValidAttendanceFields(request.resource.data)
+        && docId == (request.resource.data.date + '_' + request.auth.uid + '_' + request.resource.data.type)
+        && (request.resource.data.type == 'in'
+          || exists(/databases/$(database)/documents/attendance/$(request.resource.data.date + '_' + request.auth.uid + '_in')))
+        && exists(/databases/$(database)/documents/settings/attendance)
+        && request.resource.data.distance >= 0
+        && request.resource.data.distance <= attendanceSettings().radiusMeters
+        && request.resource.data.accuracy >= 0
+        && request.resource.data.accuracy <= attendanceSettings().radiusMeters;
+
+      // Only admins can edit/waive deductions with a required reason and server timestamp
+      allow update: if isAdmin()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.timestamp == resource.data.timestamp
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.type == resource.data.type
+        && request.resource.data.deduction is number
+        && request.resource.data.deduction >= 0
+        && request.resource.data.editReason is string
+        && request.resource.data.editReason.size() > 0
+        && request.resource.data.editedByUid == request.auth.uid
+        && request.resource.data.editedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    // Payroll records: {YYYY-MM}_{uid}
+    match /payroll/{docId} {
+      allow read: if isAdmin() || (
+        isSignedIn()
+        && resource.data.uid == request.auth.uid
+        && resource.data.status in ['finalized', 'paid']
+      );
+
+      allow create: if isAdmin()
+        && docId == (request.resource.data.month + '_' + request.resource.data.uid)
+        && request.resource.data.status == 'draft'
+        && request.resource.data.generatedAt == request.time;
+
+      allow update: if isAdmin() && (
+        (resource.data.status == 'draft'
+          && request.resource.data.status in ['draft', 'finalized'])
+        || (resource.data.status == 'finalized'
+          && request.resource.data.status == 'paid'
+          && request.resource.data.paidAt == request.time)
+        || (resource.data.status in ['finalized', 'paid']
+          && request.resource.data.status == 'draft'
+          && request.resource.data.reopenReason is string
+          && request.resource.data.reopenReason.size() > 0
+          && request.resource.data.reopenedAt == request.time)
+      );
+
+      allow delete: if isAdmin() && resource.data.status == 'draft';
+    }
+
+    // Append-only audit logs (admin-only)
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.timestamp == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

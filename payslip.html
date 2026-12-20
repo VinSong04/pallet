@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6f4e37" />
+  <title>ប័ណ្ណប្រាក់ខែរបស់ខ្ញុំ | My Payslip</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">💵</div>
+      <div>
+        <h1 class="brand-title">ប័ណ្ណប្រាក់ខែរបស់ខ្ញុំ / My Payslip</h1>
+        <p class="brand-sub" id="headerSub">Cafe Management System</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <a href="./index.html" class="btn btn-secondary btn-sm">វត្តមាន / Attendance</a>
+      <button id="logoutBtn" class="btn btn-secondary btn-sm hidden" type="button">ចាកចេញ / Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="loadingSection" class="card">
+      <p class="text-muted">កំពុងផ្ទុក... / Loading...</p>
+    </section>
+
+    <section id="loginSection" class="card hidden">
+      <h2 class="card-title">ចូលប្រើប្រាស់ / Staff Sign In</h2>
+      <form id="loginForm" class="form-grid">
+        <div class="form-group">
+          <label for="emailInput">អ៊ីមែល / Email</label>
+          <input id="emailInput" class="form-control" type="email" required autocomplete="email" />
+        </div>
+        <div class="form-group">
+          <label for="passwordInput">ពាក្យសម្ងាត់ / Password</label>
+          <input id="passwordInput" class="form-control" type="password" required autocomplete="current-password" />
+        </div>
+        <button class="btn btn-primary" type="submit">ចូលប្រើប្រាស់ / Sign In</button>
+        <div id="loginError" class="alert alert-error hidden"></div>
+      </form>
+    </section>
+
+    <section id="payslipSection" class="hidden">
+      <div id="payslipList"></div>
+
+      <div class="card">
+        <h2 class="card-title">ប្រវត្តិមកយឺតរបស់ខ្ញុំ / My Late History</h2>
+        <div id="lateHistoryList">
+          <p class="text-muted">កំពុងផ្ទុក... / Loading...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/payslip.js"></script>
+</body>
+</html>
