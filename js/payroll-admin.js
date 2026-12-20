@@ -38,6 +38,11 @@ const payrollAlert = document.getElementById("payrollAlert");
 const payrollTableBody = document.getElementById("payrollTableBody");
 const staffTableBody = document.getElementById("staffTableBody");
 const printArea = document.getElementById("printArea");
+const kpiStaffCount = document.getElementById("kpiStaffCount");
+const kpiTotalNetPay = document.getElementById("kpiTotalNetPay");
+const kpiTotalLateDed = document.getElementById("kpiTotalLateDed");
+const kpiFinalizedCount = document.getElementById("kpiFinalizedCount");
+const kpiMonthLabel = document.getElementById("kpiMonthLabel");
 
 // Staff Modal
 const addStaffBtn = document.getElementById("addStaffBtn");
@@ -94,6 +99,9 @@ async function loadStaffProfiles() {
 }
 
 function renderStaffTable() {
+  const activeCount = staffList.filter((s) => s.active !== false).length;
+  if (kpiStaffCount) kpiStaffCount.textContent = String(activeCount);
+
   if (!staffList.length) {
     staffTableBody.innerHTML = `<tr><td colspan="7" class="text-muted">មិនទាន់មានបុគ្គលិក / No staff profiles yet.</td></tr>`;
     return;
@@ -200,7 +208,26 @@ function statusBadgeHtml(status) {
   return `<span class="badge badge-warning">ព្រាង / Draft</span>`;
 }
 
+function updatePayrollKpis() {
+  if (!kpiTotalNetPay) return;
+  kpiMonthLabel.textContent = payrollMonthInput.value || "Selected month";
+  if (!payrollRows.length) {
+    kpiTotalNetPay.textContent = "$0.00";
+    kpiTotalLateDed.textContent = "$0.00";
+    kpiFinalizedCount.textContent = "0 / 0";
+    return;
+  }
+  const cur = payrollRows[0]?.currency || "USD";
+  const totalNet = payrollRows.reduce((sum, r) => sum + Number(r.netPay || 0), 0);
+  const totalDed = payrollRows.reduce((sum, r) => sum + Number(r.totalLateDeduction || 0), 0);
+  const locked = payrollRows.filter((r) => r.status === "finalized" || r.status === "paid").length;
+  kpiTotalNetPay.textContent = formatCurrency(totalNet, cur);
+  kpiTotalLateDed.textContent = formatCurrency(totalDed, cur);
+  kpiFinalizedCount.textContent = `${locked} / ${payrollRows.length}`;
+}
+
 function renderPayrollTable() {
+  updatePayrollKpis();
   if (!payrollRows.length) {
     payrollTableBody.innerHTML = `<tr><td colspan="13" class="text-muted">មិនទាន់មានបញ្ជីប្រាក់ខែសម្រាប់ខែនេះទេ។ ចុច "Generate Payroll"។ / No payroll generated for this month.</td></tr>`;
     return;

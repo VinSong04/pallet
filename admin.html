@@ -65,6 +65,30 @@
     </section>
 
     <section id="adminSection" class="hidden">
+      <!-- KPI Summary Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>ចំនួនកំណត់ត្រា / Check-Ins</span><span class="kpi-icon">📋</span></div>
+          <div class="kpi-value" id="kpiTotalCheckIns">0</div>
+          <div class="kpi-sub">In selected range</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>ទាន់ពេល / On Time</span><span class="kpi-icon">✅</span></div>
+          <div class="kpi-value" id="kpiOnTime">0</div>
+          <div class="kpi-sub">Within grace window</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>មកយឺត / Late Arrivals</span><span class="kpi-icon">⏱</span></div>
+          <div class="kpi-value" id="kpiLateCount">0</div>
+          <div class="kpi-sub">Total late check-ins</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>កាត់ប្រាក់សរុប / Deductions</span><span class="kpi-icon">💵</span></div>
+          <div class="kpi-value" id="kpiTotalDed">$0.00</div>
+          <div class="kpi-sub">In selected range</div>
+        </div>
+      </div>
+
       <!-- Attendance Settings Form -->
       <div class="card">
         <div class="card-title">

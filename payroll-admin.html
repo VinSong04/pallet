@@ -56,6 +56,30 @@
     </section>
 
     <section id="payrollSection" class="hidden">
+      <!-- KPI Summary Strip -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>បុគ្គលិកសកម្ម / Active Staff</span><span class="kpi-icon">👥</span></div>
+          <div class="kpi-value" id="kpiStaffCount">0</div>
+          <div class="kpi-sub">Active profiles</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>ប្រាក់ខែសុទ្ធសរុប / Total Net Pay</span><span class="kpi-icon">💵</span></div>
+          <div class="kpi-value" id="kpiTotalNetPay">$0.00</div>
+          <div class="kpi-sub" id="kpiMonthLabel">Selected month</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>កាត់យឺតសរុប / Late Deductions</span><span class="kpi-icon">⏱</span></div>
+          <div class="kpi-value" id="kpiTotalLateDed">$0.00</div>
+          <div class="kpi-sub">Excluding waived</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>ស្ថានភាព / Finalized & Paid</span><span class="kpi-icon">✓</span></div>
+          <div class="kpi-value" id="kpiFinalizedCount">0 / 0</div>
+          <div class="kpi-sub">Locked payrolls</div>
+        </div>
+      </div>
+
       <!-- Monthly Payroll Controls -->
       <div class="card">
         <div class="card-title">

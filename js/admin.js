@@ -62,6 +62,10 @@ const filterStaff = document.getElementById("filterStaff");
 const attendanceTableBody = document.getElementById("attendanceTableBody");
 const summaryTableBody = document.getElementById("summaryTableBody");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
+const kpiTotalCheckIns = document.getElementById("kpiTotalCheckIns");
+const kpiOnTime = document.getElementById("kpiOnTime");
+const kpiLateCount = document.getElementById("kpiLateCount");
+const kpiTotalDed = document.getElementById("kpiTotalDed");
 
 // Edit Modal Elements
 const editModal = document.getElementById("editModal");
@@ -229,6 +233,18 @@ function renderTables() {
     : rawRecords;
 
   pairedRows = pairRecordsByStaffAndDate(filtered);
+
+  // Update Admin KPI strip
+  if (kpiTotalCheckIns) {
+    const checkIns = pairedRows.filter((r) => r.inRec);
+    const lateOnes = checkIns.filter((r) => Number(r.inRec.lateMinutes || 0) > 0);
+    const totalDed = checkIns.reduce((s, r) => s + Number(r.inRec.deduction || 0), 0);
+    const cur = currentSettings?.currency || "USD";
+    kpiTotalCheckIns.textContent = String(checkIns.length);
+    kpiOnTime.textContent = String(checkIns.length - lateOnes.length);
+    kpiLateCount.textContent = String(lateOnes.length);
+    kpiTotalDed.textContent = formatCurrency(totalDed, cur);
+  }
 
   if (!pairedRows.length) {
     attendanceTableBody.innerHTML = `<tr><td colspan="10" class="text-muted">មិនមានទិន្នន័យ / No matching records.</td></tr>`;
