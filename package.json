@@ -11,15 +11,15 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/VinSong04/cafe-attendance-payroll.git"
+    "url": "git+https://github.com/VinSong04/pallet.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "bugs": {
-    "url": "https://github.com/VinSong04/cafe-attendance-payroll/issues"
+    "url": "https://github.com/VinSong04/pallet/issues"
   },
-  "homepage": "https://github.com/VinSong04/cafe-attendance-payroll#readme",
+  "homepage": "https://github.com/VinSong04/pallet#readme",
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
     "firebase": "^12.19.0",

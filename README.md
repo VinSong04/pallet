@@ -50,14 +50,15 @@ Mobile-first, bilingual (Khmer + English) GPS Staff Attendance PWA built with mo
 
 ## Step 2: Deploy to GitHub Pages
 
-1. Push this folder to a GitHub repository (e.g., `cafe-attendance`).
+1. Push this folder to the GitHub repository (`https://github.com/VinSong04/pallet`).
 2. Open your repository on GitHub → **Settings → Pages**.
 3. Under **Build and deployment**:
    - **Source**: Deploy from a branch
-   - **Branch**: `main` (and `/ (root)` or the folder where `index.html` lives)
-4. Click **Save**. Within 1–2 minutes your site will be live at:
-   `https://<your-github-username>.github.io/<repo-name>/`
-5. Open on your phone in Safari (iOS) or Chrome (Android) over HTTPS and tap **Add to Home Screen** to install it as a PWA.
+   - **Branch**: `main` (and `/ (root)`)
+4. Click **Save**. Your site is live at:
+   `https://vinsong04.github.io/pallet/`
+5. **Firebase Authorized Domain**: In Firebase Console → **Authentication → Settings → Authorized domains**, ensure `vinsong04.github.io` is listed (domain stays `vinsong04.github.io` regardless of repository name).
+6. Open on your phone in Safari (iOS) or Chrome (Android) over HTTPS and tap **Add to Home Screen** to install it as a PWA.
 
 ---
 

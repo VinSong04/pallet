@@ -1,4 +1,4 @@
-const CACHE_NAME = "cafe-attendance-v16";
+const CACHE_NAME = "cafe-attendance-v17";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -54,7 +54,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // Cache-first for Google Fonts so Khmer & Inter work offline
+  // Cache-first for Google Fonts so Inter & Khmer work offline
   if (FONT_HOSTS.includes(url.hostname)) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
@@ -69,11 +69,31 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Only cache same-origin static assets; never cache Firebase API calls
+  // Never intercept Firebase Auth, Firestore, or any cross-origin API requests
   if (url.origin !== self.location.origin) {
     return;
   }
 
+  // Network-first with no-store for HTML / index.html so entry page is never served stale
+  const isHtml =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith(".html") ||
+    url.pathname.endsWith("/");
+
+  if (isHtml) {
+    event.respondWith(
+      fetch(new Request(event.request, { cache: "no-store" }))
+        .then((res) => {
+          const clone = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          return res;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
+  // Network-first for local JS/CSS/images with cache fallback
   event.respondWith(
     fetch(event.request)
       .then((res) => {

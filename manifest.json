@@ -2,7 +2,7 @@
   "name": "Cafe Staff Attendance",
   "short_name": "Attendance",
   "description": "Mobile-first GPS Staff Attendance for Cafe Management System",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#121820",
