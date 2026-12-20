@@ -50,22 +50,24 @@ export async function loadHomeDashboard(currentUid = null) {
     if (heroBtn && currentUid) {
       const myIn = allToday.find((r) => r.uid === currentUid && r.type === "in");
       const myOut = allToday.find((r) => r.uid === currentUid && r.type === "out");
-      if (heroIcon) heroIcon.innerHTML = iconSvg("mapPin");
 
       if (myIn && myOut) {
         heroBtn.className = "btn btn-secondary checkin-hero-btn";
         heroBtn.setAttribute("aria-disabled", "true");
         heroBtn.addEventListener("click", (e) => e.preventDefault());
+        if (heroIcon) heroIcon.innerHTML = iconSvg("checkCircle");
         heroTitle.textContent = "Done / រួចរាល់";
         heroSub.textContent = `Checked in at ${formatTime(myIn.timestamp)}`;
         if (heroStatus) heroStatus.innerHTML = `<span class="badge badge-success">Done</span>`;
       } else if (myIn) {
-        heroBtn.className = "btn btn-primary checkin-hero-btn";
+        heroBtn.className = "btn btn-checkout checkin-hero-btn";
+        if (heroIcon) heroIcon.innerHTML = iconSvg("logOut");
         heroTitle.textContent = "Check Out / កត់ត្រាចេញ";
         heroSub.textContent = `Checked in at ${formatTime(myIn.timestamp)}`;
-        if (heroStatus) heroStatus.innerHTML = `<span class="badge badge-info">Working</span>`;
+        if (heroStatus) heroStatus.innerHTML = `<span class="badge badge-checkin">Checked In</span>`;
       } else {
-        heroBtn.className = "btn btn-primary checkin-hero-btn";
+        heroBtn.className = "btn btn-checkin checkin-hero-btn";
+        if (heroIcon) heroIcon.innerHTML = iconSvg("logIn");
         heroTitle.textContent = "Check In / កត់ត្រាវត្តមាន";
         heroSub.textContent = "Record today's GPS attendance";
         if (heroStatus) heroStatus.innerHTML = "";

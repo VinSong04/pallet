@@ -11,6 +11,7 @@ import {
   serverTimestamp,
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
+import { iconSvg } from "./icons.js";
 import {
   watchBestPositionHighAccuracy,
   validateStoreProximity,
@@ -38,6 +39,10 @@ const todayLateValue = document.getElementById("todayLateValue");
 
 const checkInBtn = document.getElementById("checkInBtn");
 const checkOutBtn = document.getElementById("checkOutBtn");
+const checkInIcon = document.getElementById("checkInIcon");
+const checkOutIcon = document.getElementById("checkOutIcon");
+if (checkInIcon) checkInIcon.innerHTML = iconSvg("logIn");
+if (checkOutIcon) checkOutIcon.innerHTML = iconSvg("logOut");
 const gpsChip = document.getElementById("gpsChip");
 const geoFeedback = document.getElementById("geoFeedback");
 const inAppBanner = document.getElementById("inAppBanner");
@@ -93,9 +98,9 @@ function updateTodayUI() {
   todayOutValue.textContent = outRec ? formatTime(outRec.timestamp) : "—";
 
   if (inRec && outRec) {
-    todayStatusValue.innerHTML = `<span class="badge badge-muted">Checked Out</span>`;
+    todayStatusValue.innerHTML = `<span class="badge badge-checkout">Checked Out</span>`;
   } else if (inRec) {
-    todayStatusValue.innerHTML = `<span class="badge badge-success">Working</span>`;
+    todayStatusValue.innerHTML = `<span class="badge badge-checkin">Checked In</span>`;
   } else {
     todayStatusValue.innerHTML = `<span class="badge badge-warning">Not In</span>`;
   }
@@ -103,7 +108,7 @@ function updateTodayUI() {
   if (inRec) {
     if (inRec.lateMinutes > 0) {
       const dedText = formatCurrency(inRec.deduction, inRec.currency);
-      todayLateValue.innerHTML = `<span class="badge badge-danger">${inRec.lateMinutes}m (-${dedText})</span>`;
+      todayLateValue.innerHTML = `<span class="badge badge-warning">${inRec.lateMinutes}m (-${dedText})</span>`;
     } else {
       todayLateValue.innerHTML = `<span class="badge badge-success">On Time</span>`;
     }
@@ -161,13 +166,13 @@ function renderHistory(records) {
     .map((rec) => {
       const isIn = rec.type === "in";
       const typeBadge = isIn
-        ? `<span class="badge badge-success">IN</span>`
-        : `<span class="badge badge-info">OUT</span>`;
+        ? `<span class="badge badge-checkin">IN / ចូល</span>`
+        : `<span class="badge badge-checkout">OUT / ចេញ</span>`;
 
       let lateHtml = "";
       if (isIn && rec.lateMinutes > 0) {
         const ded = formatCurrency(rec.deduction, rec.currency);
-        lateHtml = `<span class="badge badge-danger">Late ${rec.lateMinutes}m (-${ded})</span>`;
+        lateHtml = `<span class="badge badge-warning">Late ${rec.lateMinutes}m (-${ded})</span>`;
       }
 
       const distText =
@@ -211,6 +216,8 @@ async function handleAttendanceAction(type) {
 
   isProcessing = true;
   updateTodayUI();
+  if (type === "in" && checkInIcon) checkInIcon.innerHTML = `<span class="btn-spinner"></span>`;
+  if (type === "out" && checkOutIcon) checkOutIcon.innerHTML = `<span class="btn-spinner"></span>`;
   showFeedback("info", "Getting GPS... (up to 20s)");
 
   const gpsTipHtml =
@@ -299,6 +306,8 @@ async function handleAttendanceAction(type) {
     showFeedback("error", `${msg}${gpsTipHtml}`, lastAttemptType);
   } finally {
     isProcessing = false;
+    if (checkInIcon) checkInIcon.innerHTML = iconSvg("logIn");
+    if (checkOutIcon) checkOutIcon.innerHTML = iconSvg("logOut");
     updateTodayUI();
   }
 }

@@ -278,7 +278,11 @@ function renderTables() {
             <div class="row-between">
               <div>
                 <strong>${row.staffName}</strong>
-                <div class="text-muted">${row.date} • In: ${inTime} • Out: ${outTime}</div>
+                <div class="text-muted">${row.date}</div>
+                <div class="row-gap" style="margin-top:4px;">
+                  ${inRec ? `<span class="badge badge-checkin">IN ${inTime}</span>` : ""}
+                  ${outRec ? `<span class="badge badge-checkout">OUT ${outTime}</span>` : ""}
+                </div>
               </div>
               ${lateBadge}
             </div>
@@ -300,12 +304,12 @@ function renderTables() {
       const inRec = row.inRec;
       const outRec = row.outRec;
       const primary = inRec || outRec;
-      const inTime = inRec ? formatTime(inRec.timestamp) : "—";
-      const outTime = outRec ? formatTime(outRec.timestamp) : "—";
+      const inTime = inRec ? `<span class="badge badge-checkin">${formatTime(inRec.timestamp)}</span>` : "—";
+      const outTime = outRec ? `<span class="badge badge-checkout">${formatTime(outRec.timestamp)}</span>` : "—";
       const lateMin = inRec ? Number(inRec.lateMinutes || 0) : 0;
       const lateHtml =
         lateMin > 0
-          ? `<span class="badge badge-danger">${lateMin}m</span>`
+          ? `<span class="badge badge-warning">${lateMin}m</span>`
           : `<span class="badge badge-success">0m</span>`;
 
       const currency = primary?.currency || currentSettings?.currency || "USD";

@@ -30,6 +30,21 @@
   --warning-tint: rgba(242, 184, 75, 0.15);
   --info-tint: rgba(91, 168, 240, 0.15);
 
+  /* Attendance Semantic Colors: Check In = Blue, Check Out = Red */
+  --checkin: #2563EB;
+  --checkin-hover: #3B7BF6;
+  --checkin-active: #1D4FD0;
+  --on-checkin: #FFFFFF;
+  --checkin-soft: rgba(37, 99, 235, 0.16);
+  --checkin-text: #7FB0FF;
+
+  --checkout: #DC2626;
+  --checkout-hover: #EF4444;
+  --checkout-active: #B91C1C;
+  --on-checkout: #FFFFFF;
+  --checkout-soft: rgba(220, 38, 38, 0.16);
+  --checkout-text: #FF8A8A;
+
   /* Radii */
   --radius-card: 14px;
   --radius-control: 10px;
@@ -713,6 +728,77 @@ body.has-bottom-bar .container {
   filter: brightness(1.08);
 }
 
+/* Attendance Semantic Buttons */
+.btn-checkin {
+  background: var(--checkin);
+  color: var(--on-checkin);
+  border-color: transparent;
+}
+
+.btn-checkin:hover:not(:disabled) {
+  background: var(--checkin-hover);
+  color: var(--on-checkin);
+}
+
+.btn-checkin:active:not(:disabled) {
+  background: var(--checkin-active);
+  color: var(--on-checkin);
+}
+
+.btn-checkin:focus-visible {
+  outline: 2px solid var(--on-checkin);
+  box-shadow: 0 0 0 4px var(--checkin);
+}
+
+.btn-checkin:disabled {
+  background: rgba(37, 99, 235, 0.35);
+  color: rgba(255, 255, 255, 0.75);
+  border-color: rgba(127, 176, 255, 0.28);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.btn-checkout {
+  background: var(--checkout);
+  color: var(--on-checkout);
+  border-color: transparent;
+}
+
+.btn-checkout:hover:not(:disabled) {
+  background: var(--checkout-hover);
+  color: var(--on-checkout);
+}
+
+.btn-checkout:active:not(:disabled) {
+  background: var(--checkout-active);
+  color: var(--on-checkout);
+}
+
+.btn-checkout:focus-visible {
+  outline: 2px solid var(--on-checkout);
+  box-shadow: 0 0 0 4px var(--checkout);
+}
+
+.btn-checkout:disabled {
+  background: rgba(220, 38, 38, 0.35);
+  color: rgba(255, 255, 255, 0.75);
+  border-color: rgba(255, 138, 138, 0.28);
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+.btn-checkin .btn-spinner,
+.btn-checkout .btn-spinner {
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: var(--on-checkin);
+}
+
+.btn-checkin .sub-label,
+.btn-checkout .sub-label {
+  color: rgba(255, 255, 255, 0.9);
+  opacity: 1;
+}
+
 .btn-ghost {
   background: transparent;
   color: var(--text-muted);
@@ -798,6 +884,16 @@ body.has-bottom-bar .container {
 .badge-muted {
   background: var(--surface-raised);
   color: var(--text-muted);
+}
+
+.badge-checkin {
+  background: var(--checkin-soft);
+  color: var(--checkin-text);
+}
+
+.badge-checkout {
+  background: var(--checkout-soft);
+  color: var(--checkout-text);
 }
 
 /* Alerts & Toasts */

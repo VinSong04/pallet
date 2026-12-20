@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=22" />
+  <link rel="stylesheet" href="./css/styles.css?v=23" />
 </head>
 <body>
   <header class="app-header">
@@ -68,12 +68,12 @@
         </div>
 
         <div class="action-grid">
-          <button id="checkInBtn" class="btn btn-primary btn-attendance" type="button">
-            <span>Check In</span>
+          <button id="checkInBtn" class="btn btn-checkin btn-attendance" type="button">
+            <span class="row-gap" id="checkInLabel"><span id="checkInIcon"></span><span>Check In</span></span>
             <span class="sub-label">Verify Store GPS</span>
           </button>
-          <button id="checkOutBtn" class="btn btn-secondary btn-attendance" type="button">
-            <span>Check Out</span>
+          <button id="checkOutBtn" class="btn btn-checkout btn-attendance" type="button">
+            <span class="row-gap" id="checkOutLabel"><span id="checkOutIcon"></span><span>Check Out</span></span>
             <span class="sub-label">Verify Store GPS</span>
           </button>
         </div>

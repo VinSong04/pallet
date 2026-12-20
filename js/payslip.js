@@ -103,12 +103,12 @@ async function loadMyLateHistory(uid) {
     .map((r) => {
       const waived = isRecordWaived(r);
       const badge = waived
-        ? `<span class="badge badge-success">Waived</span>`
-        : `<span class="badge badge-danger">-${formatCurrency(r.deduction, r.currency)}</span>`;
+        ? `<span class="badge badge-info">Waived</span>`
+        : `<span class="badge badge-warning">-${formatCurrency(r.deduction, r.currency)}</span>`;
       return `
         <div class="history-item">
           <div>
-            <strong>${r.date}</strong> • In: ${formatTime(r.timestamp)} • Late: ${r.lateMinutes}m
+            <strong>${r.date}</strong> <span class="badge badge-checkin">IN ${formatTime(r.timestamp)}</span> • Late: ${r.lateMinutes}m
             ${r.editReason ? `<div class="text-muted">${r.editReason}</div>` : ""}
           </div>
           <div>${badge}</div>
