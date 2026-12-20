@@ -81,6 +81,26 @@ export function watchBestPositionHighAccuracy({
       }
     }
 
+    function fallbackSingleShot(originalErr) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          resolve({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy * 10) / 10,
+          });
+        },
+        () => {
+          reject(originalErr || mapGeolocationError({ code: 3 }));
+        },
+        {
+          enableHighAccuracy: false,
+          timeout: 5000,
+          maximumAge: 30000,
+        }
+      );
+    }
+
     function finishWithBest() {
       if (settled) return;
       settled = true;
@@ -88,7 +108,7 @@ export function watchBestPositionHighAccuracy({
       if (bestReading) {
         resolve(bestReading);
       } else {
-        reject({
+        fallbackSingleShot({
           code: "TIMEOUT",
           message:
             "GPS request timed out (20s). Please move near a window or outdoors and retry.",
@@ -123,7 +143,7 @@ export function watchBestPositionHighAccuracy({
       },
       (err) => {
         if (settled) return;
-        // If permission denied, fail immediately; if transient error and we already have a reading, wait or use best
+        // If permission denied, fail immediately; otherwise use best reading or fallback
         if (err && err.code === 1) {
           settled = true;
           cleanup();
@@ -133,13 +153,13 @@ export function watchBestPositionHighAccuracy({
         } else {
           settled = true;
           cleanup();
-          reject(mapGeolocationError(err));
+          fallbackSingleShot(mapGeolocationError(err));
         }
       },
       {
         enableHighAccuracy: true,
         timeout: timeoutMs,
-        maximumAge: 0,
+        maximumAge: 10000,
       }
     );
   });
