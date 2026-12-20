@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=21" />
+  <link rel="stylesheet" href="./css/styles.css?v=22" />
 </head>
 <body>
   <header class="app-header">
@@ -33,28 +33,34 @@
     </section>
 
     <section id="manageSection" class="hidden">
-      <div class="card">
-        <div class="card-title sticky-actions">
-          <span>Users & Roles</span>
-          <div class="row-gap">
-            <button id="openNewStaffModalBtn" class="btn btn-primary btn-sm" type="button">
-              + New Staff
-            </button>
-            <button id="refreshUsersBtn" class="btn btn-secondary btn-sm" type="button">
-              Refresh
-            </button>
-          </div>
+      <div class="row-between" style="margin-bottom: 12px;">
+        <h2 style="margin: 0; font-size: 18px;">Users & Roles</h2>
+        <div class="row-gap">
+          <button id="refreshUsersBtn" class="btn btn-secondary icon-btn" type="button" aria-label="Refresh users"></button>
+          <button id="openNewStaffModalBtn" class="btn btn-primary btn-sm" type="button">
+            + New Staff
+          </button>
         </div>
-        <div id="tableFeedback" class="alert hidden" style="margin-bottom: 12px;"></div>
+      </div>
+
+      <div id="tableFeedback" class="alert hidden" style="margin-bottom: 12px;"></div>
+
+      <!-- Mobile Stacked Cards (< 900px) -->
+      <div id="usersMobileCards" class="mobile-cards">
+        <div class="mobile-item-card"><span class="text-muted">Loading...</span></div>
+      </div>
+
+      <!-- Desktop Table (>= 900px) -->
+      <div class="desktop-table">
         <div class="table-wrap">
-          <table>
+          <table style="min-width: 0; table-layout: fixed;">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Actions</th>
+                <th style="width: 24%;">Name</th>
+                <th style="width: 26%;">Email</th>
+                <th style="width: 18%;">Role</th>
+                <th style="width: 12%;">Status</th>
+                <th style="width: 20%;">Actions</th>
               </tr>
             </thead>
             <tbody id="usersTableBody">

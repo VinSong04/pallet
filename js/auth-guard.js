@@ -7,6 +7,7 @@ import {
   getDoc,
 } from "./firebase-config.js";
 import { ROLE_CONFIG, PAGE_META, isValidRole, isPageAllowed, getRoleHome } from "./roles.js";
+import { iconSvg } from "./icons.js";
 
 export const ACCOUNT_DISABLED_MSG =
   "Your account is not set up or is disabled. Please contact the manager.";
@@ -39,11 +40,11 @@ function buildNavLinks(allowedPages, currentPage) {
   const list = document.createElement("nav");
   list.className = "nav-list";
   for (const page of allowedPages) {
-    const meta = PAGE_META[page] || { label: page, icon: "•" };
+    const meta = PAGE_META[page] || { label: page, icon: "home" };
     const link = document.createElement("a");
     link.href = `./${page}`;
     link.className = page === currentPage ? "nav-link active" : "nav-link";
-    link.innerHTML = `<span>${meta.icon}</span><span>${meta.label}</span>`;
+    link.innerHTML = `${iconSvg(meta.icon)}<span>${meta.label}</span>`;
     list.appendChild(link);
   }
   return list;
@@ -54,7 +55,7 @@ function createSignOutButton() {
   btn.type = "button";
   btn.className = "btn btn-secondary";
   btn.style.width = "100%";
-  btn.textContent = "Sign Out";
+  btn.innerHTML = `${iconSvg("logOut")}<span>Sign Out</span>`;
   btn.addEventListener("click", async () => {
     await signOut(auth);
     window.location.replace("./index.html");
@@ -82,7 +83,7 @@ export function renderRoleNav(profile, currentPage) {
     hamburger.type = "button";
     hamburger.className = "hamburger-btn";
     hamburger.setAttribute("aria-label", "Open menu");
-    hamburger.textContent = "☰";
+    hamburger.innerHTML = iconSvg("menu");
     headerActions.appendChild(hamburger);
 
     // 2. Mobile Slide-Over Drawer
@@ -108,7 +109,7 @@ export function renderRoleNav(profile, currentPage) {
             <strong>${profile.name}</strong>
             <div class="text-muted">${profile.role.toUpperCase()}</div>
           </div>
-          <button id="closeDrawerBtn" class="btn btn-ghost btn-sm" type="button" aria-label="Close menu">✕</button>
+          <button id="closeDrawerBtn" class="btn btn-ghost icon-btn" type="button" aria-label="Close menu">${iconSvg("x")}</button>
         </div>
       </div>
     `;
@@ -133,13 +134,13 @@ export function renderRoleNav(profile, currentPage) {
         tabBar.className = "bottom-tab-bar";
         tabBar.innerHTML = `
           <a href="./attendance.html" class="bottom-tab-item ${currentPage === "attendance.html" ? "active" : ""}">
-            <span style="font-size:18px;">📍</span><span>Check In</span>
+            ${iconSvg("mapPin")}<span>Check In</span>
           </a>
           <a href="./payslip.html" class="bottom-tab-item ${currentPage === "payslip.html" ? "active" : ""}">
-            <span style="font-size:18px;">💵</span><span>My Payslip</span>
+            ${iconSvg("dollar")}<span>My Payslip</span>
           </a>
           <button type="button" id="bottomMenuBtn" class="bottom-tab-item">
-            <span style="font-size:18px;">☰</span><span>Menu</span>
+            ${iconSvg("menu")}<span>Menu</span>
           </button>
         `;
         document.body.appendChild(tabBar);

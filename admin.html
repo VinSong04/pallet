@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=21" />
+  <link rel="stylesheet" href="./css/styles.css?v=22" />
 </head>
 <body>
   <header class="app-header">
@@ -33,27 +33,27 @@
     </section>
 
     <section id="adminSection" class="hidden">
-      <!-- KPI Summary Strip -->
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Check-Ins</span><span class="kpi-icon">📋</span></div>
-          <div class="kpi-value" id="kpiTotalCheckIns">0</div>
-          <div class="kpi-sub">In selected range</div>
+      <!-- Compact KPI Summary Strip -->
+      <div class="kpi-grid-compact">
+        <div class="kpi-compact-card">
+          <div class="kpi-compact-label">Check-Ins</div>
+          <div class="kpi-compact-value" id="kpiTotalCheckIns">0</div>
+          <div class="kpi-compact-hint">In range</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>On Time</span><span class="kpi-icon">✅</span></div>
-          <div class="kpi-value" id="kpiOnTime">0</div>
-          <div class="kpi-sub">Within grace window</div>
+        <div class="kpi-compact-card">
+          <div class="kpi-compact-label">On Time</div>
+          <div class="kpi-compact-value" id="kpiOnTime">0</div>
+          <div class="kpi-compact-hint">Within grace</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Late Arrivals</span><span class="kpi-icon">⏱</span></div>
-          <div class="kpi-value" id="kpiLateCount">0</div>
-          <div class="kpi-sub">Total late check-ins</div>
+        <div class="kpi-compact-card">
+          <div class="kpi-compact-label">Late Arrivals</div>
+          <div class="kpi-compact-value" id="kpiLateCount">0</div>
+          <div class="kpi-compact-hint">Late check-ins</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Deductions</span><span class="kpi-icon">💵</span></div>
-          <div class="kpi-value" id="kpiTotalDed">$0.00</div>
-          <div class="kpi-sub">In selected range</div>
+        <div class="kpi-compact-card">
+          <div class="kpi-compact-label">Deductions</div>
+          <div class="kpi-compact-value" id="kpiTotalDed">$0.00</div>
+          <div class="kpi-compact-hint">In range</div>
         </div>
       </div>
 
@@ -188,26 +188,32 @@
           </div>
         </details>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Staff</th>
-                <th>In</th>
-                <th>Out</th>
-                <th>Late</th>
-                <th>Deduction</th>
-                <th>Distance</th>
-                <th>Accuracy</th>
-                <th>Map</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="attendanceTableBody">
-              <tr><td colspan="10" class="text-muted">Loading...</td></tr>
-            </tbody>
-          </table>
+        <div id="attendanceMobileCards" class="mobile-cards">
+          <div class="mobile-item-card"><span class="text-muted">Loading...</span></div>
+        </div>
+
+        <div class="desktop-table">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Staff</th>
+                  <th>In</th>
+                  <th>Out</th>
+                  <th>Late</th>
+                  <th>Deduction</th>
+                  <th>Distance</th>
+                  <th>Accuracy</th>
+                  <th>Map</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceTableBody">
+                <tr><td colspan="10" class="text-muted">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

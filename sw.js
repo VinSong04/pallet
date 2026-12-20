@@ -1,4 +1,4 @@
-const CACHE_NAME = "cafe-attendance-v21";
+const CACHE_NAME = "cafe-attendance-v22";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -10,7 +10,8 @@ const APP_SHELL = [
   "./payslip.html",
   "./staff-manage.html",
   "./backup.html",
-  "./css/styles.css?v=21",
+  "./css/styles.css?v=22",
+  "./js/icons.js",
   "./js/firebase-config.js",
   "./js/roles.js",
   "./js/auth-guard.js",

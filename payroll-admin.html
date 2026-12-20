@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=21" />
+  <link rel="stylesheet" href="./css/styles.css?v=22" />
 </head>
 <body>
   <header class="app-header">
@@ -33,60 +33,65 @@
     </section>
 
     <section id="payrollSection" class="hidden">
-      <!-- KPI Summary Strip -->
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Active Staff</span><span class="kpi-icon">👥</span></div>
-          <div class="kpi-value" id="kpiStaffCount">0</div>
-          <div class="kpi-sub">Active profiles</div>
+      <!-- Compact KPI Summary Strip (<= 180px on mobile) -->
+      <div class="kpi-grid-compact">
+        <div class="kpi-compact-card">
+          <div class="kpi-compact-label">Active Staff</div>
+          <div class="kpi-compact-value" id="kpiStaffCount">0</div>
+          <div class="kpi-compact-hint">Salary profiles</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Total Net Pay</span><span class="kpi-icon">💵</span></div>
-          <div class="kpi-value" id="kpiTotalNetPay">$0.00</div>
-          <div class="kpi-sub" id="kpiMonthLabel">Selected month</div>
+        <div class="kpi-compact-card">
+          <div class="kpi-compact-label">Total Net Pay</div>
+          <div class="kpi-compact-value" id="kpiTotalNetPay">$0.00</div>
+          <div class="kpi-compact-hint" id="kpiMonthLabel">Selected month</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Late Deductions</span><span class="kpi-icon">⏱</span></div>
-          <div class="kpi-value" id="kpiTotalLateDed">$0.00</div>
-          <div class="kpi-sub">Excluding waived</div>
+        <div class="kpi-compact-card">
+          <div class="kpi-compact-label">Late Deductions</div>
+          <div class="kpi-compact-value" id="kpiTotalLateDed">$0.00</div>
+          <div class="kpi-compact-hint">Excl. waived</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-top"><span>Finalized & Paid</span><span class="kpi-icon">✓</span></div>
-          <div class="kpi-value" id="kpiFinalizedCount">0 / 0</div>
-          <div class="kpi-sub">Locked payrolls</div>
+        <div class="kpi-compact-card">
+          <div class="kpi-compact-label">Finalized & Paid</div>
+          <div class="kpi-compact-value" id="kpiFinalizedCount">0 / 0</div>
+          <div class="kpi-compact-hint">Locked</div>
         </div>
       </div>
 
-      <!-- Monthly Payroll Controls -->
-      <div class="card">
-        <div class="card-title">
-          <span>Monthly Payroll</span>
-          <div class="row-gap">
-            <input id="payrollMonthInput" class="form-control" type="month" style="width: auto;" />
-            <button id="generatePayrollBtn" class="btn btn-primary btn-sm" type="button">
-              ⚡ Generate Payroll
-            </button>
-          </div>
+      <!-- Monthly Payroll Toolbar (Month + Generate + Actions dropdown) -->
+      <div class="row-between" style="margin-bottom: 12px; gap: 8px;">
+        <div class="row-gap" style="flex: 1;">
+          <input id="payrollMonthInput" class="form-control" type="month" style="width: auto; flex: 1; max-width: 170px;" />
+          <button id="generatePayrollBtn" class="btn btn-primary btn-sm" type="button">
+            Generate Payroll
+          </button>
         </div>
 
-        <div class="row-between sticky-actions">
-          <div class="row-gap">
-            <button id="finalizeMonthBtn" class="btn btn-success btn-sm" type="button">✓ Finalize Month</button>
-            <button id="markAllPaidBtn" class="btn btn-primary btn-sm" type="button">💵 Mark All Paid</button>
-          </div>
-          <div class="row-gap">
-            <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">⬇ Export CSV</button>
-            <button id="printAllBtn" class="btn btn-secondary btn-sm" type="button">🖨 Print All</button>
+        <div class="dropdown-wrap">
+          <button id="actionsMenuBtn" class="btn btn-secondary btn-sm" type="button" aria-expanded="false">
+            Actions ▾
+          </button>
+          <div id="actionsDropdown" class="dropdown-menu hidden">
+            <button id="finalizeMonthBtn" class="dropdown-item" type="button">Finalize Month</button>
+            <button id="markAllPaidBtn" class="dropdown-item" type="button">Mark All Paid</button>
+            <button id="exportCsvBtn" class="dropdown-item" type="button">Export CSV</button>
+            <button id="printAllBtn" class="dropdown-item" type="button">Print All Payslips</button>
           </div>
         </div>
+      </div>
 
-        <div id="payrollAlert" class="alert hidden" style="margin-bottom: 12px;"></div>
+      <div id="payrollAlert" class="alert hidden" style="margin-bottom: 12px;"></div>
+      <div id="payrollEmptyState" class="card hidden" style="text-align: center; padding: 28px 16px;"></div>
 
+      <!-- Mobile Payroll Cards (< 900px) -->
+      <div id="payrollMobileCards" class="mobile-cards" style="margin-bottom: 16px;"></div>
+
+      <!-- Desktop Payroll Table (>= 900px, sticky first column) -->
+      <div id="payrollDesktopWrap" class="desktop-table" style="margin-bottom: 16px;">
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Staff</th>
+                <th class="sticky-col">Staff</th>
                 <th>Type</th>
                 <th>Days</th>
                 <th>Base</th>
@@ -102,7 +107,7 @@
               </tr>
             </thead>
             <tbody id="payrollTableBody">
-              <tr><td colspan="13" class="text-muted">Select a month and click Generate Payroll.</td></tr>
+              <tr><td colspan="13" class="text-muted">Loading...</td></tr>
             </tbody>
           </table>
         </div>

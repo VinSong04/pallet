@@ -14,6 +14,7 @@ import { requireRoleGuard } from "./auth-guard.js";
 import { getLocalMonthString, formatCurrency, formatTime } from "./deduction.js";
 import { aggregateStaffMonthAttendance, computePayrollTotals } from "./payroll-calc.js";
 import { logAudit } from "./audit.js";
+import { iconSvg } from "./icons.js";
 
 const loadingSection = document.getElementById("loadingSection");
 const payrollSection = document.getElementById("payrollSection");
@@ -26,7 +27,24 @@ const markAllPaidBtn = document.getElementById("markAllPaidBtn");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
 const printAllBtn = document.getElementById("printAllBtn");
 const payrollAlert = document.getElementById("payrollAlert");
+const payrollEmptyState = document.getElementById("payrollEmptyState");
+const payrollMobileCards = document.getElementById("payrollMobileCards");
+const payrollDesktopWrap = document.getElementById("payrollDesktopWrap");
 const payrollTableBody = document.getElementById("payrollTableBody");
+const actionsMenuBtn = document.getElementById("actionsMenuBtn");
+const actionsDropdown = document.getElementById("actionsDropdown");
+
+actionsMenuBtn?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const isHidden = actionsDropdown.classList.toggle("hidden");
+  actionsMenuBtn.setAttribute("aria-expanded", String(!isHidden));
+});
+document.addEventListener("click", () => {
+  if (actionsDropdown && !actionsDropdown.classList.contains("hidden")) {
+    actionsDropdown.classList.add("hidden");
+    actionsMenuBtn?.setAttribute("aria-expanded", "false");
+  }
+});
 const staffTableBody = document.getElementById("staffTableBody");
 const printArea = document.getElementById("printArea");
 const kpiStaffCount = document.getElementById("kpiStaffCount");
@@ -219,10 +237,31 @@ function updatePayrollKpis() {
 
 function renderPayrollTable() {
   updatePayrollKpis();
+  const activeStaffCount = staffList.filter((s) => s.active !== false).length;
+
   if (!payrollRows.length) {
-    payrollTableBody.innerHTML = `<tr><td colspan="13" class="text-muted">No payroll generated for this month. Click Generate Payroll.</td></tr>`;
+    payrollMobileCards.innerHTML = "";
+    payrollDesktopWrap.classList.add("hidden");
+    payrollEmptyState.classList.remove("hidden");
+    if (activeStaffCount === 0) {
+      payrollEmptyState.innerHTML = `
+        <div style="color:var(--accent); margin-bottom:10px;">${iconSvg("users")}</div>
+        <h3 style="margin:0 0 6px;">No salary profiles yet</h3>
+        <p class="text-muted" style="margin:0 0 14px;">Add active staff profiles and salaries before generating payroll.</p>
+        <a href="./staff-manage.html" class="btn btn-primary btn-sm">Go to Staff & Roles</a>
+      `;
+    } else {
+      payrollEmptyState.innerHTML = `
+        <div style="color:var(--accent); margin-bottom:10px;">${iconSvg("dollar")}</div>
+        <h3 style="margin:0 0 6px;">No payroll for ${payrollMonthInput.value}</h3>
+        <p class="text-muted" style="margin:0;">Click <strong>Generate Payroll</strong> for ${payrollMonthInput.value}.</p>
+      `;
+    }
     return;
   }
+
+  payrollEmptyState.classList.add("hidden");
+  payrollDesktopWrap.classList.remove("hidden");
 
   const hasNegative = payrollRows.some((r) => Number(r.netPay) < 0);
   if (hasNegative) {
@@ -232,6 +271,67 @@ function renderPayrollTable() {
     );
   }
 
+  // Mobile Stacked Payroll Cards
+  payrollMobileCards.innerHTML = payrollRows
+    .map((r) => {
+      const isDraft = r.status === "draft";
+      const cur = r.currency || "USD";
+      const netNegative = Number(r.netPay) < 0;
+      const inputAttr = isDraft ? "" : "disabled";
+
+      return `
+        <div class="mobile-item-card" data-id="${r.id}">
+          <div class="row-between">
+            <div>
+              <strong>${r.staffName}</strong>
+              <div class="text-muted">${r.daysWorked}d • Base: ${formatCurrency(r.baseSalary, cur)} • Late Ded: -${formatCurrency(r.totalLateDeduction, cur)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:18px; font-weight:700; color:${netNegative ? "var(--danger)" : "var(--text)"};">
+                ${formatCurrency(r.netPay, cur)}
+              </div>
+              ${statusBadgeHtml(r.status)}
+            </div>
+          </div>
+
+          <details style="margin-top: 10px;">
+            <summary class="text-muted" style="cursor:pointer;">Edit / Details</summary>
+            <div class="form-grid" style="margin-top: 10px;">
+              <div class="form-grid form-grid-3">
+                <div class="form-group">
+                  <label>Bonus</label>
+                  <input class="form-control draft-bonus" type="number" min="0" step="any" value="${r.bonus ?? 0}" ${inputAttr} />
+                </div>
+                <div class="form-group">
+                  <label>Advance</label>
+                  <input class="form-control draft-advance" type="number" min="0" step="any" value="${r.advance ?? 0}" ${inputAttr} />
+                </div>
+                <div class="form-group">
+                  <label>Other Ded.</label>
+                  <input class="form-control draft-other" type="number" min="0" step="any" value="${r.otherDeductions ?? 0}" ${inputAttr} />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Notes</label>
+                <input class="form-control draft-notes" type="text" value="${r.notes || ""}" placeholder="Notes" ${inputAttr} />
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-secondary btn-sm drill-late-btn" data-uid="${r.uid}" data-name="${r.staffName}" type="button">
+                  Late (${r.lateCount}x / ${r.totalLateMinutes}m)
+                </button>
+                ${isDraft ? `<button class="btn btn-secondary btn-sm save-draft-btn" data-id="${r.id}" type="button">Save</button>` : ""}
+                ${r.status === "finalized" ? `<button class="btn btn-secondary btn-sm mark-paid-btn" data-id="${r.id}" type="button">Mark Paid</button>` : ""}
+                ${!isDraft ? `<button class="btn btn-ghost btn-sm reopen-btn" data-id="${r.id}" type="button">Reopen</button>` : ""}
+                <button class="btn btn-secondary btn-sm print-one-btn" data-id="${r.id}" type="button">${iconSvg("printer")}</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      `;
+    })
+    .join("");
+
+  // Desktop Table with Sticky First Column
   payrollTableBody.innerHTML = payrollRows
     .map((r) => {
       const isDraft = r.status === "draft";
@@ -247,7 +347,7 @@ function renderPayrollTable() {
 
       return `
         <tr data-id="${r.id}">
-          <td><strong>${r.staffName}</strong></td>
+          <td class="sticky-col"><strong>${r.staffName}</strong></td>
           <td>${r.salaryType === "daily" ? "Daily" : "Monthly"}</td>
           <td>${r.daysWorked}</td>
           <td>${formatCurrency(r.baseSalary, cur)}</td>
@@ -269,10 +369,10 @@ function renderPayrollTable() {
           <td>${statusBadgeHtml(r.status)}</td>
           <td>
             <div class="row-gap">
-              ${isDraft ? `<button class="btn btn-primary btn-sm save-draft-btn" data-id="${r.id}" type="button">Save</button>` : ""}
-              ${r.status === "finalized" ? `<button class="btn btn-success btn-sm mark-paid-btn" data-id="${r.id}" type="button">Paid</button>` : ""}
-              ${!isDraft ? `<button class="btn btn-danger btn-sm reopen-btn" data-id="${r.id}" type="button">Reopen</button>` : ""}
-              <button class="btn btn-secondary btn-sm print-one-btn" data-id="${r.id}" type="button">🖨</button>
+              ${isDraft ? `<button class="btn btn-secondary btn-sm save-draft-btn" data-id="${r.id}" type="button">Save</button>` : ""}
+              ${r.status === "finalized" ? `<button class="btn btn-secondary btn-sm mark-paid-btn" data-id="${r.id}" type="button">Paid</button>` : ""}
+              ${!isDraft ? `<button class="btn btn-ghost btn-sm reopen-btn" data-id="${r.id}" type="button">Reopen</button>` : ""}
+              <button class="btn btn-secondary btn-sm print-one-btn" data-id="${r.id}" type="button">${iconSvg("printer")}</button>
             </div>
           </td>
         </tr>
@@ -284,7 +384,7 @@ function renderPayrollTable() {
     b.addEventListener("click", () => openLateModal(b.dataset.uid, b.dataset.name))
   );
   document.querySelectorAll(".save-draft-btn").forEach((b) =>
-    b.addEventListener("click", () => saveDraftRow(b.dataset.id))
+    b.addEventListener("click", () => saveDraftRow(b.dataset.id, b))
   );
   document.querySelectorAll(".mark-paid-btn").forEach((b) =>
     b.addEventListener("click", () => markSinglePaid(b.dataset.id))
@@ -437,8 +537,8 @@ async function generatePayroll() {
   }
 }
 
-async function saveDraftRow(docId) {
-  const rowEl = document.querySelector(`tr[data-id="${docId}"]`);
+async function saveDraftRow(docId, btnEl) {
+  const rowEl = btnEl ? btnEl.closest("[data-id]") : document.querySelector(`[data-id="${docId}"]`);
   const record = payrollRows.find((r) => r.id === docId);
   if (!rowEl || !record || record.status !== "draft") return;
 

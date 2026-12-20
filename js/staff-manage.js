@@ -15,6 +15,7 @@ import {
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
 import { logAudit } from "./audit.js";
+import { iconSvg } from "./icons.js";
 
 const loadingSection = document.getElementById("loadingSection");
 const manageSection = document.getElementById("manageSection");
@@ -28,8 +29,10 @@ const addStaffForm = document.getElementById("addStaffForm");
 const createStaffBtn = document.getElementById("createStaffBtn");
 const createStaffFeedback = document.getElementById("createStaffFeedback");
 const usersTableBody = document.getElementById("usersTableBody");
+const usersMobileCards = document.getElementById("usersMobileCards");
 const tableFeedback = document.getElementById("tableFeedback");
 const refreshUsersBtn = document.getElementById("refreshUsersBtn");
+if (refreshUsersBtn) refreshUsersBtn.innerHTML = iconSvg("refresh");
 
 function openNewStaffModal() {
   hideElAlert(createStaffFeedback);
@@ -79,13 +82,74 @@ async function loadUsers() {
 function renderUsersTable() {
   if (!usersList.length) {
     usersTableBody.innerHTML = `<tr><td colspan="5" class="text-muted">No users found.</td></tr>`;
+    if (usersMobileCards) {
+      usersMobileCards.innerHTML = `<div class="mobile-item-card"><span class="text-muted">No users found.</span></div>`;
+    }
     return;
   }
 
+  // Mobile Stacked Cards
+  if (usersMobileCards) {
+    usersMobileCards.innerHTML = usersList
+      .map((u) => {
+        const isSelf = u.uid === currentAdmin.uid;
+        const isActive = u.active !== false;
+        const initial = (u.name || u.email || "?").trim().charAt(0).toUpperCase();
+        const emailText = u.email ? u.email : "No email saved";
+        const statusBadge = isActive
+          ? `<span class="badge badge-success">Active</span>`
+          : `<span class="badge badge-danger">Disabled</span>`;
+        const roleOptions = ["admin", "manager", "staff"]
+          .map((r) => `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`)
+          .join("");
+
+        return `
+          <div class="mobile-item-card" data-uid="${u.uid}">
+            <div class="row-between" style="align-items: flex-start;">
+              <div class="row-gap" style="flex: 1; min-width: 0;">
+                <div class="avatar-circle">${initial}</div>
+                <div style="min-width: 0;">
+                  <div class="row-gap">
+                    <strong>${u.name || "—"}</strong>
+                    ${isSelf ? `<span class="badge badge-info">You</span>` : ""}
+                  </div>
+                  <div class="text-muted" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${emailText}</div>
+                </div>
+              </div>
+              <div class="row-gap" style="flex-shrink: 0;">
+                <span class="badge badge-muted">${u.role || "staff"}</span>
+                ${statusBadge}
+              </div>
+            </div>
+
+            <div class="row-gap" style="margin-top: 12px;">
+              <select class="form-control row-role-select" style="flex: 1; min-width: 110px;" ${isSelf ? "disabled" : ""}>
+                ${roleOptions}
+              </select>
+              <button class="btn btn-secondary btn-sm save-role-btn" type="button" ${isSelf ? "disabled" : ""}>
+                Save Role
+              </button>
+              <button class="btn btn-secondary btn-sm toggle-active-btn" type="button" ${isSelf ? "disabled" : ""}>
+                ${isActive ? "Disable" : "Enable"}
+              </button>
+            </div>
+
+            <details style="margin-top: 10px;">
+              <summary class="text-muted" style="cursor: pointer;">Details</summary>
+              <div class="text-muted" style="margin-top: 6px; word-break: break-all;">UID: <code>${u.uid}</code></div>
+            </details>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  // Desktop Table
   usersTableBody.innerHTML = usersList
     .map((u) => {
       const isSelf = u.uid === currentAdmin.uid;
       const isActive = u.active !== false;
+      const emailText = u.email ? u.email : `<span class="text-muted">No email saved</span>`;
       const statusBadge = isActive
         ? `<span class="badge badge-success">Active</span>`
         : `<span class="badge badge-danger">Disabled</span>`;
@@ -99,18 +163,21 @@ function renderUsersTable() {
           <td>
             <strong>${u.name || "—"}</strong>
             ${isSelf ? `<span class="badge badge-info">You</span>` : ""}
-            <div class="text-muted" style="font-size:11px;"><code>${u.uid}</code></div>
+            <details style="margin-top:2px;">
+              <summary class="text-muted" style="cursor:pointer; font-size:11px;">Details</summary>
+              <code style="font-size:11px;">${u.uid}</code>
+            </details>
           </td>
-          <td>${u.email || "—"}</td>
+          <td style="overflow:hidden; text-overflow:ellipsis;">${emailText}</td>
           <td>
-            <select class="form-control row-role-select" style="width:130px;" ${isSelf ? "disabled" : ""}>
+            <select class="form-control row-role-select" style="width:100%;" ${isSelf ? "disabled" : ""}>
               ${roleOptions}
             </select>
           </td>
           <td>${statusBadge}</td>
           <td>
             <div class="row-gap">
-              <button class="btn btn-primary btn-sm save-role-btn" type="button" ${isSelf ? "disabled" : ""}>
+              <button class="btn btn-secondary btn-sm save-role-btn" type="button" ${isSelf ? "disabled" : ""}>
                 Save Role
               </button>
               <button class="btn btn-secondary btn-sm toggle-active-btn" type="button" ${isSelf ? "disabled" : ""}>
@@ -125,17 +192,17 @@ function renderUsersTable() {
 
   document.querySelectorAll(".save-role-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const tr = btn.closest("tr");
-      const uid = tr.dataset.uid;
-      const newRole = tr.querySelector(".row-role-select").value;
+      const container = btn.closest("[data-uid]");
+      const uid = container.dataset.uid;
+      const newRole = container.querySelector(".row-role-select").value;
       handleRoleChange(uid, newRole);
     });
   });
 
   document.querySelectorAll(".toggle-active-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const tr = btn.closest("tr");
-      handleToggleActive(tr.dataset.uid);
+      const container = btn.closest("[data-uid]");
+      handleToggleActive(container.dataset.uid);
     });
   });
 }

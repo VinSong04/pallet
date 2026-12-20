@@ -31,7 +31,7 @@
   --info-tint: rgba(91, 168, 240, 0.15);
 
   /* Radii */
-  --radius-card: 12px;
+  --radius-card: 14px;
   --radius-control: 10px;
   --radius-pill: 999px;
 
@@ -1070,6 +1070,260 @@ tr:last-child td {
 .text-muted {
   color: var(--text-muted);
   font-size: var(--fs-12);
+}
+
+/* Standalone Status-Aware Check-In Button */
+.checkin-hero-btn {
+  width: 100%;
+  min-height: 52px;
+  border-radius: var(--radius-card);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: var(--sp-4);
+  text-align: left;
+}
+
+.checkin-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.checkin-hero-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.checkin-hero-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+/* 2-Column Quick Action Tiles directly on page bg */
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: var(--sp-4);
+}
+
+.tile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 92px;
+  padding: 14px 10px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-align: center;
+  transition: background-color 0.15s ease, transform 0.08s ease;
+}
+
+.tile-btn:hover {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.tile-btn:active {
+  transform: scale(0.98);
+}
+
+.tile-grid > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.tile-icon {
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+
+.tile-label {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.tile-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Compact KPI Grid for Payroll */
+.kpi-grid-compact {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: var(--sp-4);
+}
+
+@media (min-width: 900px) {
+  .kpi-grid-compact {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+}
+
+.kpi-compact-card {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  padding: 10px 12px;
+}
+
+.kpi-compact-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-compact-value {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+.kpi-compact-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Responsive Mobile Cards vs Desktop Table */
+.mobile-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.desktop-table {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .mobile-cards {
+    display: none;
+  }
+  .desktop-table {
+    display: block;
+  }
+}
+
+.mobile-item-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 14px;
+}
+
+.avatar-circle {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+/* Dropdown Menu */
+.dropdown-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdown-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 200px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 6px;
+  box-shadow: var(--shadow-lg);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dropdown-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dropdown-item:hover {
+  background: var(--surface);
+}
+
+/* Sticky first column on desktop tables */
+.sticky-col {
+  position: sticky;
+  left: 0;
+  background: var(--bg-base);
+  z-index: 2;
+  border-right: 1px solid var(--border);
+}
+
+th.sticky-col {
+  background: var(--surface-raised);
+  z-index: 3;
+}
+
+/* Flat divider row inside cards */
+.divider-row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.divider-row:last-child {
+  border-bottom: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

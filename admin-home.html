@@ -12,8 +12,8 @@
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=21" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=22" />
 </head>
 <body>
   <header class="app-header">
@@ -28,13 +28,13 @@
   </header>
 
   <main class="container">
-    <section id="loadingSection" class="card">
+    <section id="loadingSection">
       <div class="skeleton" style="width: 45%; margin-bottom: 12px;"></div>
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="skeleton" style="height: 48px;"></div></div>
-        <div class="kpi-card"><div class="skeleton" style="height: 48px;"></div></div>
-        <div class="kpi-card"><div class="skeleton" style="height: 48px;"></div></div>
-        <div class="kpi-card"><div class="skeleton" style="height: 48px;"></div></div>
+        <div class="kpi-card"><div class="skeleton" style="height: 44px;"></div></div>
+        <div class="kpi-card"><div class="skeleton" style="height: 44px;"></div></div>
+        <div class="kpi-card"><div class="skeleton" style="height: 44px;"></div></div>
+        <div class="kpi-card"><div class="skeleton" style="height: 44px;"></div></div>
       </div>
     </section>
 
@@ -44,36 +44,62 @@
         <span id="todayDateSub" class="text-muted">—</span>
       </div>
 
-      <div class="kpi-grid" style="margin-bottom: 12px; gap: 10px;">
-        <div class="kpi-card" style="padding: 10px 12px;">
-          <div class="kpi-top"><span>Present</span><span>✅</span></div>
-          <div class="kpi-value" id="kpiPresent" style="font-size: 18px;">—</div>
+      <div class="kpi-grid" style="margin-bottom: 12px; gap: 12px;">
+        <div class="kpi-card" style="padding: 12px;">
+          <div class="kpi-top"><span>Present</span><span class="kpi-icon" id="iconPresent"></span></div>
+          <div class="kpi-value" id="kpiPresent">—</div>
         </div>
-        <div class="kpi-card" style="padding: 10px 12px;">
-          <div class="kpi-top"><span>Late</span><span>⏱</span></div>
-          <div class="kpi-value" id="kpiLate" style="font-size: 18px;">—</div>
+        <div class="kpi-card" style="padding: 12px;">
+          <div class="kpi-top"><span>Late</span><span class="kpi-icon" id="iconLate"></span></div>
+          <div class="kpi-value" id="kpiLate">—</div>
         </div>
-        <div class="kpi-card" style="padding: 10px 12px;">
-          <div class="kpi-top"><span>Not In</span><span>⏳</span></div>
-          <div class="kpi-value" id="kpiNotIn" style="font-size: 18px;">—</div>
+        <div class="kpi-card" style="padding: 12px;">
+          <div class="kpi-top"><span>Not In</span><span class="kpi-icon" id="iconNotIn"></span></div>
+          <div class="kpi-value" id="kpiNotIn">—</div>
         </div>
-        <div class="kpi-card" style="padding: 10px 12px;">
-          <div class="kpi-top"><span>Deductions</span><span>💵</span></div>
-          <div class="kpi-value" id="kpiDedToday" style="font-size: 18px;">—</div>
-        </div>
-      </div>
-
-      <div class="card" style="padding: 12px 16px; margin-bottom: 12px;">
-        <div class="action-grid action-grid-2" style="margin-top: 0; gap: 8px;">
-          <a href="./admin.html" class="btn btn-secondary" style="min-height: 46px;">📋 Attendance</a>
-          <a href="./payroll-admin.html" class="btn btn-secondary" style="min-height: 46px;">💰 Payroll</a>
-          <a href="./staff-manage.html" class="btn btn-secondary" style="min-height: 46px;">👥 Staff & Roles</a>
-          <a href="./backup.html" class="btn btn-secondary" style="min-height: 46px;">💾 Backup / បម្រុងទុក</a>
-          <a href="./attendance.html" class="btn btn-success" style="min-height: 46px;">📍 Check In</a>
+        <div class="kpi-card" style="padding: 12px;">
+          <div class="kpi-top"><span>Deductions</span><span class="kpi-icon" id="iconDed"></span></div>
+          <div class="kpi-value" id="kpiDedToday">—</div>
         </div>
       </div>
 
-      <div class="card" style="padding: 12px 16px; margin-bottom: 0;">
+      <!-- Standalone Status-Aware Check In Button -->
+      <a href="./attendance.html" id="checkInHeroBtn" class="btn btn-primary checkin-hero-btn">
+        <span class="checkin-hero-left">
+          <span id="checkInHeroIcon"></span>
+          <span class="checkin-hero-text">
+            <strong id="checkInHeroTitle">Check In / កត់ត្រាវត្តមាន</strong>
+            <span id="checkInHeroSub" class="checkin-hero-sub">Record today's GPS attendance</span>
+          </span>
+        </span>
+        <span id="checkInHeroStatus"></span>
+      </a>
+
+      <!-- 2x2 Quick Actions directly on page background -->
+      <div class="tile-grid">
+        <a href="./admin.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconAtt"></span>
+          <span class="tile-label">Attendance</span>
+          <span class="tile-sub">វត្តមាន</span>
+        </a>
+        <a href="./payroll-admin.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconPay"></span>
+          <span class="tile-label">Payroll</span>
+          <span class="tile-sub">ប្រាក់ខែ</span>
+        </a>
+        <a href="./staff-manage.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconStaff"></span>
+          <span class="tile-label">Staff & Roles</span>
+          <span class="tile-sub">បុគ្គលិក</span>
+        </a>
+        <a href="./backup.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconBackup"></span>
+          <span class="tile-label">Backup</span>
+          <span class="tile-sub">បម្រុងទុក</span>
+        </a>
+      </div>
+
+      <div class="card" style="margin-bottom: 0;">
         <div class="card-title" style="margin-bottom: 8px;">
           <span>Today's Attendance</span>
           <a href="./admin.html" class="btn btn-ghost btn-sm">View all →</a>
@@ -88,13 +114,23 @@
   <script type="module">
     import { requireRoleGuard } from "./js/auth-guard.js";
     import { loadHomeDashboard } from "./js/home-dashboard.js";
+    import { iconSvg } from "./js/icons.js";
+
+    document.getElementById("iconPresent").innerHTML = iconSvg("checkCircle");
+    document.getElementById("iconLate").innerHTML = iconSvg("clock");
+    document.getElementById("iconNotIn").innerHTML = iconSvg("hourglass");
+    document.getElementById("iconDed").innerHTML = iconSvg("dollar");
+    document.getElementById("tileIconAtt").innerHTML = iconSvg("clipboard");
+    document.getElementById("tileIconPay").innerHTML = iconSvg("dollar");
+    document.getElementById("tileIconStaff").innerHTML = iconSvg("users");
+    document.getElementById("tileIconBackup").innerHTML = iconSvg("hardDrive");
 
     requireRoleGuard("admin-home.html", async (profile) => {
       document.getElementById("loadingSection").classList.add("hidden");
       document.getElementById("homeSection").classList.remove("hidden");
       document.getElementById("headerSub").textContent = `${profile.name} (${profile.role})`;
       document.getElementById("welcomeTitle").textContent = `Hello, ${profile.name}`;
-      await loadHomeDashboard();
+      await loadHomeDashboard(profile.uid);
     });
   </script>
 </body>

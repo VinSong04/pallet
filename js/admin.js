@@ -53,6 +53,7 @@ const filterStartDate = document.getElementById("filterStartDate");
 const filterEndDate = document.getElementById("filterEndDate");
 const filterStaff = document.getElementById("filterStaff");
 const attendanceTableBody = document.getElementById("attendanceTableBody");
+const attendanceMobileCards = document.getElementById("attendanceMobileCards");
 const summaryTableBody = document.getElementById("summaryTableBody");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
 const kpiTotalCheckIns = document.getElementById("kpiTotalCheckIns");
@@ -241,9 +242,57 @@ function renderTables() {
   }
 
   if (!pairedRows.length) {
+    if (attendanceMobileCards) {
+      attendanceMobileCards.innerHTML = `<div class="mobile-item-card"><span class="text-muted">No matching records.</span></div>`;
+    }
     attendanceTableBody.innerHTML = `<tr><td colspan="10" class="text-muted">No matching records.</td></tr>`;
     summaryTableBody.innerHTML = `<tr><td colspan="4" class="text-muted">No summary data.</td></tr>`;
     return;
+  }
+
+  // Mobile Stacked Cards for Attendance Records
+  if (attendanceMobileCards) {
+    attendanceMobileCards.innerHTML = pairedRows
+      .map((row) => {
+        const inRec = row.inRec;
+        const outRec = row.outRec;
+        const primary = inRec || outRec;
+        const inTime = inRec ? formatTime(inRec.timestamp) : "—";
+        const outTime = outRec ? formatTime(outRec.timestamp) : "—";
+        const lateMin = inRec ? Number(inRec.lateMinutes || 0) : 0;
+        const currency = primary?.currency || currentSettings?.currency || "USD";
+        const dedAmount = inRec ? Number(inRec.deduction || 0) : 0;
+        const dist = primary?.distance !== undefined ? `${primary.distance}m` : "—";
+        const acc = primary?.accuracy !== undefined ? `±${primary.accuracy}m` : "—";
+        const lateBadge =
+          lateMin > 0
+            ? `<span class="badge badge-warning">Late ${lateMin}m (-${formatCurrency(dedAmount, currency)})</span>`
+            : `<span class="badge badge-success">On Time</span>`;
+        const lowAccBadge =
+          primary?.accuracy !== undefined && Number(primary.accuracy) > 40
+            ? `<span class="badge badge-warning">Low GPS</span>`
+            : "";
+
+        return `
+          <div class="mobile-item-card">
+            <div class="row-between">
+              <div>
+                <strong>${row.staffName}</strong>
+                <div class="text-muted">${row.date} • In: ${inTime} • Out: ${outTime}</div>
+              </div>
+              ${lateBadge}
+            </div>
+            <div class="row-between" style="margin-top: 8px;">
+              <span class="text-muted">Dist: ${dist} (${acc}) ${lowAccBadge}</span>
+              <div class="row-gap">
+                ${primary?.lat !== undefined ? `<a class="btn btn-ghost btn-sm" href="https://maps.google.com/?q=${primary.lat},${primary.lng}" target="_blank" rel="noopener">Map</a>` : ""}
+                ${inRec ? `<button class="btn btn-secondary btn-sm edit-ded-btn" data-id="${inRec.id}" type="button">Edit</button>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
   }
 
   attendanceTableBody.innerHTML = pairedRows
