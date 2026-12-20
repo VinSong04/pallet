@@ -30,13 +30,13 @@
   --warning-tint: rgba(242, 184, 75, 0.15);
   --info-tint: rgba(91, 168, 240, 0.15);
 
-  /* Attendance Semantic Colors: Check In = Blue, Check Out = Red */
-  --checkin: #2563EB;
-  --checkin-hover: #3B7BF6;
-  --checkin-active: #1D4FD0;
+  /* Attendance Semantic Colors: Check In = Green, Check Out = Red */
+  --checkin: #15803D;
+  --checkin-hover: #16A34A;
+  --checkin-active: #166534;
   --on-checkin: #FFFFFF;
-  --checkin-soft: rgba(37, 99, 235, 0.16);
-  --checkin-text: #7FB0FF;
+  --checkin-soft: rgba(21, 128, 61, 0.18);
+  --checkin-text: #4ADE80;
 
   --checkout: #DC2626;
   --checkout-hover: #EF4444;
@@ -751,9 +751,9 @@ body.has-bottom-bar .container {
 }
 
 .btn-checkin:disabled {
-  background: rgba(37, 99, 235, 0.35);
+  background: rgba(21, 128, 61, 0.35);
   color: rgba(255, 255, 255, 0.75);
-  border-color: rgba(127, 176, 255, 0.28);
+  border-color: rgba(74, 222, 128, 0.28);
   opacity: 1;
   cursor: not-allowed;
 }
