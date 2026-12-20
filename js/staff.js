@@ -12,8 +12,6 @@ import {
   collection,
   query,
   where,
-  orderBy,
-  limit,
   getDocs,
   serverTimestamp,
 } from "./firebase-config.js";
@@ -147,13 +145,18 @@ async function loadStaffData() {
 
   const q = query(
     collection(db, "attendance"),
-    where("uid", "==", currentProfile.uid),
-    orderBy("timestamp", "desc"),
-    limit(30)
+    where("uid", "==", currentProfile.uid)
   );
 
   const snap = await getDocs(q);
-  const records = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const records = snap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => {
+      const ta = a.timestamp?.toMillis ? a.timestamp.toMillis() : 0;
+      const tb = b.timestamp?.toMillis ? b.timestamp.toMillis() : 0;
+      return tb - ta;
+    })
+    .slice(0, 30);
 
   todayRecords = { in: null, out: null };
   for (const rec of records) {
@@ -359,5 +362,10 @@ onAuthStateChanged(auth, async (user) => {
   staffGreeting.textContent = `សួស្តី / Hello, ${currentProfile.name}`;
   headerSub.textContent = `${currentProfile.name} (${currentProfile.role})`;
 
-  await loadStaffData();
+  try {
+    await loadStaffData();
+  } catch (err) {
+    console.error("Failed to load staff data:", err);
+    showFeedback("error", `Failed to load attendance data: ${err.message}`);
+  }
 });
