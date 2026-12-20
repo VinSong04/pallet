@@ -1,12 +1,19 @@
-const CACHE_NAME = "cafe-attendance-v4";
+const CACHE_NAME = "cafe-attendance-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./attendance.html",
+  "./admin-home.html",
+  "./manager-home.html",
   "./admin.html",
   "./payroll-admin.html",
   "./payslip.html",
+  "./staff-manage.html",
   "./css/styles.css",
   "./js/firebase-config.js",
+  "./js/roles.js",
+  "./js/auth-guard.js",
+  "./js/login.js",
   "./js/geo.js",
   "./js/deduction.js",
   "./js/payroll-calc.js",
@@ -15,6 +22,7 @@ const APP_SHELL = [
   "./js/admin.js",
   "./js/payroll-admin.js",
   "./js/payslip.js",
+  "./js/staff-manage.js",
   "./manifest.json",
   "./icons/icon-192.svg",
   "./icons/icon-512.svg"

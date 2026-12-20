@@ -1,10 +1,5 @@
 import {
-  auth,
   db,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut,
-  getUserProfile,
   doc,
   getDoc,
   setDoc,
@@ -15,17 +10,13 @@ import {
   getDocs,
   serverTimestamp,
 } from "./firebase-config.js";
+import { requireRoleGuard } from "./auth-guard.js";
 import { getLocalMonthString, formatCurrency, formatTime } from "./deduction.js";
 import { aggregateStaffMonthAttendance, computePayrollTotals } from "./payroll-calc.js";
 import { logAudit } from "./audit.js";
 
 const loadingSection = document.getElementById("loadingSection");
-const loginSection = document.getElementById("loginSection");
-const deniedSection = document.getElementById("deniedSection");
 const payrollSection = document.getElementById("payrollSection");
-const loginForm = document.getElementById("loginForm");
-const loginError = document.getElementById("loginError");
-const logoutBtn = document.getElementById("logoutBtn");
 const adminHeaderSub = document.getElementById("adminHeaderSub");
 
 const payrollMonthInput = document.getElementById("payrollMonthInput");
@@ -746,44 +737,11 @@ reopenForm.addEventListener("submit", async (e) => {
   await loadPayrollForMonth();
 });
 
-loginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  loginError.classList.add("hidden");
-  try {
-    await signInWithEmailAndPassword(auth, document.getElementById("emailInput").value.trim(), document.getElementById("passwordInput").value);
-  } catch (err) {
-    loginError.textContent = err.message;
-    loginError.classList.remove("hidden");
-  }
-});
-
-logoutBtn.addEventListener("click", () => signOut(auth));
-
-onAuthStateChanged(auth, async (user) => {
-  loadingSection.classList.add("hidden");
-  if (!user) {
-    currentAdmin = null;
-    loginSection.classList.remove("hidden");
-    deniedSection.classList.add("hidden");
-    payrollSection.classList.add("hidden");
-    logoutBtn.classList.add("hidden");
-    return;
-  }
-
-  const profile = await getUserProfile(user);
-  logoutBtn.classList.remove("hidden");
-  loginSection.classList.add("hidden");
-  adminHeaderSub.textContent = `${profile.name} (${profile.role})`;
-
-  if (profile.role !== "admin") {
-    deniedSection.classList.remove("hidden");
-    payrollSection.classList.add("hidden");
-    return;
-  }
-
+requireRoleGuard("payroll-admin.html", async (profile) => {
   currentAdmin = profile;
-  deniedSection.classList.add("hidden");
+  loadingSection.classList.add("hidden");
   payrollSection.classList.remove("hidden");
+  adminHeaderSub.textContent = `${profile.name} (${profile.role})`;
 
   payrollMonthInput.value = getLocalMonthString(new Date());
   await loadStaffProfiles();

@@ -21,47 +21,12 @@
         <p class="brand-sub" id="adminHeaderSub">Cafe Management System</p>
       </div>
     </div>
-    <div class="header-actions">
-      <a href="./index.html" class="btn btn-secondary btn-sm">
-        ទំព័របុគ្គលិក / Staff View
-      </a>
-      <a href="./payroll-admin.html" class="btn btn-secondary btn-sm">
-        💵 ប្រាក់ខែ / Payroll
-      </a>
-      <button id="logoutBtn" class="btn btn-secondary btn-sm hidden" type="button">
-        ចាកចេញ / Sign Out
-      </button>
-    </div>
+    <div class="header-actions"></div>
   </header>
 
   <main class="container container-wide">
     <section id="loadingSection" class="card">
       <p class="text-muted">កំពុងផ្ទុក... / Loading...</p>
-    </section>
-
-    <section id="loginSection" class="card hidden" style="max-width: 480px; margin: 24px auto;">
-      <h2 class="card-title">ចូលប្រើប្រាស់អ្នកគ្រប់គ្រង / Admin Sign In</h2>
-      <form id="loginForm" class="form-grid">
-        <div class="form-group">
-          <label for="emailInput">អ៊ីមែល / Email</label>
-          <input id="emailInput" class="form-control" type="email" required autocomplete="email" />
-        </div>
-        <div class="form-group">
-          <label for="passwordInput">ពាក្យសម្ងាត់ / Password</label>
-          <input id="passwordInput" class="form-control" type="password" required autocomplete="current-password" />
-        </div>
-        <button id="loginSubmitBtn" class="btn btn-primary" type="submit">
-          ចូលប្រើប្រាស់ / Sign In
-        </button>
-        <div id="loginError" class="alert alert-error hidden"></div>
-      </form>
-    </section>
-
-    <section id="deniedSection" class="card hidden">
-      <div class="alert alert-error" style="margin-top: 0;">
-        <strong>គ្មានសិទ្ធិចូលប្រើ / Access Denied:</strong>
-        ទំព័រនេះសម្រាប់តែ Admin ប៉ុណ្ណោះ។ / This page is restricted to users with <code>role: "admin"</code>.
-      </div>
     </section>
 
     <section id="adminSection" class="hidden">
@@ -89,8 +54,8 @@
         </div>
       </div>
 
-      <!-- Attendance Settings Form -->
-      <div class="card">
+      <!-- Attendance Settings Form (Admin only; hidden for Manager) -->
+      <div class="card" id="settingsCard">
         <div class="card-title">
           <span>ការកំណត់វត្តមាន / Attendance Settings</span>
           <button id="useLocationBtn" class="btn btn-secondary btn-sm" type="button">

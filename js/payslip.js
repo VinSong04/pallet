@@ -1,24 +1,16 @@
 import {
-  auth,
   db,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut,
-  getUserProfile,
   collection,
   query,
   where,
   getDocs,
 } from "./firebase-config.js";
+import { requireRoleGuard } from "./auth-guard.js";
 import { formatCurrency, formatTime } from "./deduction.js";
 import { isRecordWaived } from "./payroll-calc.js";
 
 const loadingSection = document.getElementById("loadingSection");
-const loginSection = document.getElementById("loginSection");
 const payslipSection = document.getElementById("payslipSection");
-const loginForm = document.getElementById("loginForm");
-const loginError = document.getElementById("loginError");
-const logoutBtn = document.getElementById("logoutBtn");
 const headerSub = document.getElementById("headerSub");
 const payslipList = document.getElementById("payslipList");
 const lateHistoryList = document.getElementById("lateHistoryList");
@@ -126,36 +118,9 @@ async function loadMyLateHistory(uid) {
     .join("");
 }
 
-loginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  loginError.classList.add("hidden");
-  try {
-    await signInWithEmailAndPassword(
-      auth,
-      document.getElementById("emailInput").value.trim(),
-      document.getElementById("passwordInput").value
-    );
-  } catch (err) {
-    loginError.textContent = err.message;
-    loginError.classList.remove("hidden");
-  }
-});
-
-logoutBtn.addEventListener("click", () => signOut(auth));
-
-onAuthStateChanged(auth, async (user) => {
+requireRoleGuard("payslip.html", async (profile) => {
   loadingSection.classList.add("hidden");
-  if (!user) {
-    loginSection.classList.remove("hidden");
-    payslipSection.classList.add("hidden");
-    logoutBtn.classList.add("hidden");
-    return;
-  }
-
-  const profile = await getUserProfile(user);
-  loginSection.classList.add("hidden");
   payslipSection.classList.remove("hidden");
-  logoutBtn.classList.remove("hidden");
   headerSub.textContent = `${profile.name} (${profile.role})`;
 
   await Promise.all([loadMyPayslips(profile.uid), loadMyLateHistory(profile.uid)]);

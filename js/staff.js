@@ -1,10 +1,5 @@
 import {
-  auth,
   db,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut,
-  getUserProfile,
   loadAttendanceSettings,
   doc,
   getDoc,
@@ -15,6 +10,7 @@ import {
   getDocs,
   serverTimestamp,
 } from "./firebase-config.js";
+import { requireRoleGuard } from "./auth-guard.js";
 import {
   getCurrentPositionHighAccuracy,
   validateStoreProximity,
@@ -28,13 +24,7 @@ import {
 } from "./deduction.js";
 
 const loadingSection = document.getElementById("loadingSection");
-const loginSection = document.getElementById("loginSection");
 const staffSection = document.getElementById("staffSection");
-const loginForm = document.getElementById("loginForm");
-const loginError = document.getElementById("loginError");
-const loginSubmitBtn = document.getElementById("loginSubmitBtn");
-const logoutBtn = document.getElementById("logoutBtn");
-const adminLink = document.getElementById("adminLink");
 const headerSub = document.getElementById("headerSub");
 
 const staffGreeting = document.getElementById("staffGreeting");
@@ -59,16 +49,10 @@ let lastAttemptType = null;
 let isProcessing = false;
 
 function getStaffShiftStart(uid, settings, schedule) {
-  if (schedule?.shiftStart) {
-    return schedule.shiftStart;
-  }
+  if (schedule?.shiftStart) return schedule.shiftStart;
   const custom = settings?.staffShifts?.[uid];
-  if (custom && typeof custom === "object" && custom.shiftStart) {
-    return custom.shiftStart;
-  }
-  if (typeof custom === "string" && custom) {
-    return custom;
-  }
+  if (custom && typeof custom === "object" && custom.shiftStart) return custom.shiftStart;
+  if (typeof custom === "string" && custom) return custom;
   return settings?.defaultShiftStart || "08:00";
 }
 
@@ -90,11 +74,6 @@ function showFeedback(type, htmlContent, retryType = null) {
   }
 
   geoFeedback.classList.remove("hidden");
-}
-
-function hideFeedback() {
-  geoFeedback.classList.add("hidden");
-  geoFeedback.innerHTML = "";
 }
 
 function updateTodayUI() {
@@ -129,7 +108,6 @@ function updateTodayUI() {
     todayLateValue.textContent = "—";
   }
 
-  // Button states: prevent duplicate check-in; check-out requires existing check-in
   checkInBtn.disabled = isProcessing || Boolean(inRec);
   checkOutBtn.disabled = isProcessing || !inRec || Boolean(outRec);
 }
@@ -215,7 +193,6 @@ async function handleAttendanceAction(type) {
   if (isProcessing || !currentProfile) return;
   lastAttemptType = type;
 
-  // Double-check state before GPS request
   if (type === "in" && todayRecords.in) {
     showFeedback("warning", "អ្នកបានកត់ត្រាចូលរួចហើយថ្ងៃនេះ / You have already checked in today.");
     return;
@@ -305,62 +282,18 @@ async function handleAttendanceAction(type) {
   }
 }
 
-// Event Listeners
-loginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  loginError.classList.add("hidden");
-  loginSubmitBtn.disabled = true;
-
-  const email = document.getElementById("emailInput").value.trim();
-  const password = document.getElementById("passwordInput").value;
-
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (err) {
-    loginError.textContent = `ការចូលបរាជ័យ / Login failed: ${err.message}`;
-    loginError.classList.remove("hidden");
-  } finally {
-    loginSubmitBtn.disabled = false;
-  }
-});
-
-logoutBtn.addEventListener("click", async () => {
-  await signOut(auth);
-});
-
 checkInBtn.addEventListener("click", () => handleAttendanceAction("in"));
 checkOutBtn.addEventListener("click", () => handleAttendanceAction("out"));
 refreshHistoryBtn.addEventListener("click", () => {
   if (currentProfile) loadStaffData();
 });
 
-onAuthStateChanged(auth, async (user) => {
+requireRoleGuard("attendance.html", async (profile) => {
+  currentProfile = profile;
   loadingSection.classList.add("hidden");
-  hideFeedback();
-
-  if (!user) {
-    currentProfile = null;
-    loginSection.classList.remove("hidden");
-    staffSection.classList.add("hidden");
-    logoutBtn.classList.add("hidden");
-    adminLink.classList.add("hidden");
-    headerSub.textContent = "Cafe Management System";
-    return;
-  }
-
-  currentProfile = await getUserProfile(user);
-  loginSection.classList.add("hidden");
   staffSection.classList.remove("hidden");
-  logoutBtn.classList.remove("hidden");
-
-  if (currentProfile.role === "admin") {
-    adminLink.classList.remove("hidden");
-  } else {
-    adminLink.classList.add("hidden");
-  }
-
-  staffGreeting.textContent = `សួស្តី / Hello, ${currentProfile.name}`;
-  headerSub.textContent = `${currentProfile.name} (${currentProfile.role})`;
+  staffGreeting.textContent = `សួស្តី / Hello, ${profile.name}`;
+  headerSub.textContent = `${profile.name} (${profile.role})`;
 
   try {
     await loadStaffData();

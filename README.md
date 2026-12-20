@@ -85,6 +85,21 @@ Mobile-first, bilingual (Khmer + English) GPS Staff Attendance PWA built with mo
 
 ---
 
+## Role-Based Routing (`js/roles.js` + `js/auth-guard.js`)
+
+All users sign in on the single shared login page (`index.html`) and are routed to their role's home page:
+
+| Role | Home Page | Allowed Pages | Permissions |
+|---|---|---|---|
+| `admin` | `admin-home.html` | `admin-home.html`, `admin.html`, `payroll-admin.html`, `staff-manage.html`, `attendance.html`, `payslip.html` | Full access (Attendance, Payroll, Settings, Staff & Role Management, Check In/Out, Payslip) |
+| `manager` | `manager-home.html` | `manager-home.html`, `admin.html`, `attendance.html`, `payslip.html` | Attendance Admin (view/filter/export, waive deductions with reason), Check In/Out, own Payslip. No Payroll, no Settings, no Role Management, no auditLogs. |
+| `staff` | `attendance.html` | `attendance.html`, `payslip.html` | Check In/Out, own Payslip |
+
+- **Adding Staff (`staff-manage.html`)**: Admins can create new staff accounts directly in `staff-manage.html` (creates the Firebase Auth user via a secondary app instance so the admin stays signed in, and writes `users/{uid}`, `staff/{uid}`, and `staffSchedule/{uid}` in one atomic batch).
+- **First Admin Setup**: Create the first user in Firebase Authentication, then manually create `users/<ADMIN_UID>` in Firestore with `{ "name": "Admin Name", "email": "...", "role": "admin", "active": true }`.
+
+---
+
 ## Step 4: Manual QA Script (Pre-Production)
 
 1. **Check-In Inside Radius**: Sign in as a non-admin staff user in `index.html` within `radiusMeters` of the store → tap **Check In** → verify record is created in `attendance/{YYYY-MM-DD}_{uid}_in` and duplicate check-in is blocked.

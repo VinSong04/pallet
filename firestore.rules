@@ -6,12 +6,37 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Admin is determined exclusively by users/{uid}.role == 'admin'.
-    // Normal users can never write to users/{uid}, preventing self-promotion.
-    function isAdmin() {
+    function userDocExists() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return userDocExists() && userDoc().get('active', true) == true;
+    }
+
+    function userRole() {
+      return isActiveUser() ? userDoc().role : null;
+    }
+
+    function isAdmin() {
+      return userRole() == 'admin';
+    }
+
+    function isManager() {
+      return userRole() == 'manager';
+    }
+
+    function isAdminOrManager() {
+      return isAdmin() || isManager();
+    }
+
+    function isStaffOrAbove() {
+      return userRole() in ['admin', 'manager', 'staff'];
     }
 
     function attendanceSettings() {
@@ -38,36 +63,37 @@ service cloud.firestore {
       && data.deduction >= 0;
     }
 
-    // User profiles (roles: "staff" | "admin") - never self-writable
+    // User profiles (roles: "admin" | "manager" | "staff")
+    // Only admins can write users/{uid}.role or .active. Users can never self-promote or edit others.
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update, delete: if isAdmin();
     }
 
-    // Staff shift schedule (shiftStart, shiftEnd, workDays) - staff read own, admin read/write
+    // Staff shift schedule (shiftStart, shiftEnd, workDays)
+    // Staff read own; manager and admin read all; only admin writes.
     match /staffSchedule/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow read: if isAdminOrManager() || (isStaffOrAbove() && request.auth.uid == uid);
       allow write: if isAdmin();
     }
 
-    // Staff salary profiles (baseSalary, salaryType, etc.) - admin-only
+    // Staff salary profiles (baseSalary, salaryType, etc.) - admin-only (manager denied)
     match /staff/{uid} {
       allow read, write: if isAdmin();
     }
 
     // Attendance settings (store location, radius, grace, deduction rules)
+    // All active roles can read; only admin can write (manager denied).
     match /settings/attendance {
-      allow read: if isSignedIn();
+      allow read: if isStaffOrAbove();
       allow write: if isAdmin();
     }
 
     // Attendance records: deterministic ID {YYYY-MM-DD}_{uid}_{in|out}
     match /attendance/{docId} {
-      allow read: if isSignedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow read: if isAdminOrManager() || (isStaffOrAbove() && resource.data.uid == request.auth.uid);
 
-      // Prevent duplicate check-in/out on same day via deterministic docId;
-      // require server request.time, valid radius/accuracy, and prior check-in for check-out.
-      allow create: if isSignedIn()
+      allow create: if isStaffOrAbove()
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.timestamp == request.time
         && hasValidAttendanceFields(request.resource.data)
@@ -80,12 +106,11 @@ service cloud.firestore {
         && request.resource.data.accuracy >= 0
         && request.resource.data.accuracy <= attendanceSettings().radiusMeters;
 
-      // Only admins can edit/waive deductions with a required reason and server timestamp
-      allow update: if isAdmin()
-        && request.resource.data.uid == resource.data.uid
-        && request.resource.data.timestamp == resource.data.timestamp
-        && request.resource.data.date == resource.data.date
-        && request.resource.data.type == resource.data.type
+      // Admin or Manager can update ONLY deduction/waive fields with a required reason and server timestamp
+      allow update: if isAdminOrManager()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'deduction', 'originalDeduction', 'editReason', 'editedByUid', 'editedByName', 'editedAt'
+        ])
         && request.resource.data.deduction is number
         && request.resource.data.deduction >= 0
         && request.resource.data.editReason is string
@@ -96,10 +121,10 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Payroll records: {YYYY-MM}_{uid}
+    // Payroll records: {YYYY-MM}_{uid} (manager denied except own finalized/paid payslip)
     match /payroll/{docId} {
       allow read: if isAdmin() || (
-        isSignedIn()
+        isStaffOrAbove()
         && resource.data.uid == request.auth.uid
         && resource.data.status in ['finalized', 'paid']
       );
@@ -125,7 +150,7 @@ service cloud.firestore {
       allow delete: if isAdmin() && resource.data.status == 'draft';
     }
 
-    // Append-only audit logs (admin-only)
+    // Append-only audit logs (admin-only; manager denied)
     match /auditLogs/{logId} {
       allow read: if isAdmin();
       allow create: if isAdmin()

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#6f4e37" />
+  <title>ផ្ទាំងគ្រប់គ្រង | Admin Home</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">☕</div>
+      <div>
+        <h1 class="brand-title">ផ្ទាំងគ្រប់គ្រង / Admin Home</h1>
+        <p class="brand-sub" id="headerSub">Cafe Management System</p>
+      </div>
+    </div>
+    <div class="header-actions"></div>
+  </header>
+
+  <main class="container">
+    <section id="loadingSection" class="card">
+      <p class="text-muted">កំពុងផ្ទុក... / Loading...</p>
+    </section>
+
+    <section id="homeSection" class="hidden">
+      <div class="card">
+        <h2 class="card-title" id="welcomeTitle">សួស្តី / Welcome</h2>
+        <p class="text-muted" style="margin-top:-8px;">ជ្រើសរើសមុខងារដែលអ្នកចង់គ្រប់គ្រង / Choose a module to manage.</p>
+
+        <div class="action-grid" style="margin-top: 16px;">
+          <a href="./admin.html" class="btn btn-secondary btn-attendance" style="text-align:center;">
+            <span>📋 គ្រប់គ្រងវត្តមាន / Attendance Admin</span>
+            <span class="sub-label">Settings, Logs, CSV & Waive Deductions</span>
+          </a>
+          <a href="./payroll-admin.html" class="btn btn-secondary btn-attendance" style="text-align:center;">
+            <span>💰 គ្រប់គ្រងប្រាក់ខែ / Payroll Admin</span>
+            <span class="sub-label">Generate, Finalize, Mark Paid & Print Payslips</span>
+          </a>
+          <a href="./staff-manage.html" class="btn btn-secondary btn-attendance" style="text-align:center;">
+            <span>👥 បុគ្គលិក & តួនាទី / Staff & Roles</span>
+            <span class="sub-label">Add Staff, Assign Roles & Active Status</span>
+          </a>
+          <a href="./attendance.html" class="btn btn-secondary btn-attendance" style="text-align:center;">
+            <span>📍 កត់ត្រាវត្តមាន / My Check In</span>
+            <span class="sub-label">Record your own daily attendance</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { requireRoleGuard } from "./js/auth-guard.js";
+    requireRoleGuard("admin-home.html", (profile) => {
+      document.getElementById("loadingSection").classList.add("hidden");
+      document.getElementById("homeSection").classList.remove("hidden");
+      document.getElementById("headerSub").textContent = `${profile.name} (${profile.role})`;
+      document.getElementById("welcomeTitle").textContent = `សួស្តី / Welcome, ${profile.name}`;
+    });
+  </script>
+</body>
+</html>

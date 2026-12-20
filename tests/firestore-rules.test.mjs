@@ -1,9 +1,6 @@
 /**
  * Firestore Security Rules test suite (Firebase Emulator + @firebase/rules-unit-testing).
- *
- * Run with:
- *   npm install --save-dev @firebase/rules-unit-testing firebase
- *   firebase emulators:exec --only firestore "node tests/firestore-rules.test.mjs"
+ * Covers all 3 roles: admin, manager, staff + disabled accounts + payroll immutability.
  */
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -31,11 +28,13 @@ const testEnv = await initializeTestEnvironment({
 });
 
 try {
-  // Seed admin user, settings, staff salary, staffSchedule, and payroll docs
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, "users", "admin1"), { role: "admin", name: "Admin" });
-    await setDoc(doc(db, "users", "staff1"), { role: "staff", name: "Sokha" });
+    await setDoc(doc(db, "users", "admin1"), { role: "admin", name: "Admin", active: true });
+    await setDoc(doc(db, "users", "manager1"), { role: "manager", name: "Manager", active: true });
+    await setDoc(doc(db, "users", "staff1"), { role: "staff", name: "Sokha", active: true });
+    await setDoc(doc(db, "users", "disabled1"), { role: "staff", name: "Disabled", active: false });
+
     await setDoc(doc(db, "settings", "attendance"), {
       storeLat: 11.5564,
       storeLng: 104.9282,
@@ -68,29 +67,78 @@ try {
     });
     await setDoc(doc(db, "attendance", "2026-12-19_staff2_in"), {
       uid: "staff2",
+      staffName: "Staff 2",
       date: "2026-12-19",
       type: "in",
+      timestamp: Timestamp.now(),
+      lat: 11.5564,
+      lng: 104.9282,
+      accuracy: 10,
+      distance: 10,
+      shiftStart: "08:00",
+      lateMinutes: 15,
+      deduction: 2,
+      deductionMode: "fixed",
+      currency: "USD",
+    });
+    await setDoc(doc(db, "auditLogs", "log1"), {
+      actorUid: "admin1",
+      action: "TEST",
     });
   });
 
-  const staff1Db = testEnv.authenticatedContext("staff1").firestore();
   const adminDb = testEnv.authenticatedContext("admin1").firestore();
+  const managerDb = testEnv.authenticatedContext("manager1").firestore();
+  const staff1Db = testEnv.authenticatedContext("staff1").firestore();
+  const disabledDb = testEnv.authenticatedContext("disabled1").firestore();
 
-  // 1. Staff CAN read settings & own staffSchedule
+  // 1. Staff CAN read settings & own staffSchedule; CANNOT read others
   await assertSucceeds(getDoc(doc(staff1Db, "settings", "attendance")));
   await assertSucceeds(getDoc(doc(staff1Db, "staffSchedule", "staff1")));
+  await assertFails(getDoc(doc(staff1Db, "staffSchedule", "manager1")));
 
-  // 2. Staff CANNOT read staff/{uid} (salary), other's schedule, other's attendance, or auditLogs
+  // 2. Staff CANNOT read staff/{uid} (salary), other's attendance, or auditLogs
   await assertFails(getDoc(doc(staff1Db, "staff", "staff1")));
-  await assertFails(getDoc(doc(staff1Db, "staffSchedule", "staff2")));
   await assertFails(getDoc(doc(staff1Db, "attendance", "2026-12-19_staff2_in")));
   await assertFails(getDoc(doc(staff1Db, "auditLogs", "log1")));
 
-  // 3. Staff CANNOT self-promote in users/{uid} or edit settings
-  await assertFails(setDoc(doc(staff1Db, "users", "staff1"), { role: "admin" }));
-  await assertFails(updateDoc(doc(staff1Db, "settings", "attendance"), { radiusMeters: 9999 }));
+  // 3. Self-promotion & user role/active writes blocked for staff & manager
+  await assertFails(updateDoc(doc(staff1Db, "users", "staff1"), { role: "admin" }));
+  await assertFails(updateDoc(doc(managerDb, "users", "manager1"), { role: "admin" }));
+  await assertFails(updateDoc(doc(staff1Db, "users", "staff1"), { active: false }));
 
-  // 4. Staff CANNOT check in with fake client timestamp or distance > radiusMeters
+  // 4. Disabled user cannot read settings
+  await assertFails(getDoc(doc(disabledDb, "settings", "attendance")));
+
+  // 5. Manager CAN read all attendance & staffSchedule, and waive ONLY deduction fields with reason
+  await assertSucceeds(getDoc(doc(managerDb, "attendance", "2026-12-19_staff2_in")));
+  await assertSucceeds(getDoc(doc(managerDb, "staffSchedule", "staff1")));
+  await assertSucceeds(
+    updateDoc(doc(managerDb, "attendance", "2026-12-19_staff2_in"), {
+      deduction: 0,
+      editReason: "Rain delay",
+      editedByUid: "manager1",
+      editedAt: serverTimestamp(),
+    })
+  );
+  // Manager CANNOT mutate non-deduction fields on attendance
+  await assertFails(
+    updateDoc(doc(managerDb, "attendance", "2026-12-19_staff2_in"), {
+      lateMinutes: 0,
+      deduction: 0,
+      editReason: "Tamper",
+      editedByUid: "manager1",
+      editedAt: serverTimestamp(),
+    })
+  );
+
+  // 6. Manager CANNOT read/write payroll (other's), staff salary, settings write, auditLogs, or users roles
+  await assertFails(getDoc(doc(managerDb, "staff", "staff1")));
+  await assertFails(getDoc(doc(managerDb, "payroll", "2026-12_staff1")));
+  await assertFails(updateDoc(doc(managerDb, "settings", "attendance"), { radiusMeters: 50 }));
+  await assertFails(getDoc(doc(managerDb, "auditLogs", "log1")));
+
+  // 7. Attendance create: deterministic ID, request.time, radius, check-out requires check-in
   const validAttendanceBase = {
     uid: "staff1",
     staffName: "Sokha",
@@ -110,25 +158,21 @@ try {
   await assertFails(
     setDoc(doc(staff1Db, "attendance", "2026-12-20_staff1_in"), {
       ...validAttendanceBase,
-      timestamp: Timestamp.now(), // client-supplied time rejected
+      timestamp: Timestamp.now(),
     })
   );
   await assertFails(
     setDoc(doc(staff1Db, "attendance", "2026-12-20_staff1_in"), {
       ...validAttendanceBase,
-      distance: 30, // > 25m rejected
+      distance: 30,
     })
   );
-
-  // 5. Staff CANNOT check out before checking in
   await assertFails(
     setDoc(doc(staff1Db, "attendance", "2026-12-20_staff1_out"), {
       ...validAttendanceBase,
       type: "out",
     })
   );
-
-  // 6. Staff CAN check in once, CANNOT duplicate check-in, CAN check out after check-in
   await assertSucceeds(
     setDoc(doc(staff1Db, "attendance", "2026-12-20_staff1_in"), validAttendanceBase)
   );
@@ -142,14 +186,12 @@ try {
     })
   );
 
-  // 7. Staff CAN read finalized payroll, CANNOT read draft payroll
+  // 8. Staff CAN read finalized payroll, CANNOT read draft payroll
   await assertSucceeds(getDoc(doc(staff1Db, "payroll", "2026-12_staff1")));
   await assertFails(getDoc(doc(staff1Db, "payroll", "2026-11_staff1")));
 
-  // 8. Payroll immutability: finalized -> edit denied; finalized -> paid allowed; reopen with reason allowed
-  await assertFails(
-    updateDoc(doc(adminDb, "payroll", "2026-12_staff1"), { netPay: 999 })
-  );
+  // 9. Payroll immutability: finalized -> edit denied; finalized -> paid allowed; reopen with reason allowed
+  await assertFails(updateDoc(doc(adminDb, "payroll", "2026-12_staff1"), { netPay: 999 }));
   await assertSucceeds(
     updateDoc(doc(adminDb, "payroll", "2026-12_staff1"), {
       status: "paid",
@@ -163,6 +205,10 @@ try {
       reopenedAt: serverTimestamp(),
     })
   );
+
+  // 10. Admin CAN read auditLogs and staff salary
+  await assertSucceeds(getDoc(doc(adminDb, "auditLogs", "log1")));
+  await assertSucceeds(getDoc(doc(adminDb, "staff", "staff1")));
 
   console.log("ALL FIRESTORE RULES TESTS PASSED");
 } finally {

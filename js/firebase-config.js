@@ -4,6 +4,9 @@ import {
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  createUserWithEmailAndPassword,
+  deleteUser,
   signOut,
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
@@ -13,6 +16,7 @@ import {
   setDoc,
   updateDoc,
   addDoc,
+  writeBatch,
   collection,
   query,
   where,
@@ -101,14 +105,20 @@ export async function loadAttendanceSettings() {
 }
 
 export {
+  initializeApp,
+  getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  createUserWithEmailAndPassword,
+  deleteUser,
   signOut,
   doc,
   getDoc,
   setDoc,
   updateDoc,
   addDoc,
+  writeBatch,
   collection,
   query,
   where,

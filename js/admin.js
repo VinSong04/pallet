@@ -1,10 +1,5 @@
 import {
-  auth,
   db,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut,
-  getUserProfile,
   loadAttendanceSettings,
   doc,
   setDoc,
@@ -15,6 +10,7 @@ import {
   getDocs,
   serverTimestamp,
 } from "./firebase-config.js";
+import { requireRoleGuard } from "./auth-guard.js";
 import { getCurrentPositionHighAccuracy } from "./geo.js";
 import {
   getLocalDateString,
@@ -26,12 +22,8 @@ import {
 } from "./deduction.js";
 
 const loadingSection = document.getElementById("loadingSection");
-const loginSection = document.getElementById("loginSection");
-const deniedSection = document.getElementById("deniedSection");
 const adminSection = document.getElementById("adminSection");
-const loginForm = document.getElementById("loginForm");
-const loginError = document.getElementById("loginError");
-const logoutBtn = document.getElementById("logoutBtn");
+const settingsCard = document.getElementById("settingsCard");
 const adminHeaderSub = document.getElementById("adminHeaderSub");
 
 // Settings Elements
@@ -524,54 +516,21 @@ editDeductionForm.addEventListener("submit", async (e) => {
   await loadAttendanceData();
 });
 
-loginForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  loginError.classList.add("hidden");
-  const email = document.getElementById("emailInput").value.trim();
-  const password = document.getElementById("passwordInput").value;
-  try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (err) {
-    loginError.textContent = `Login failed: ${err.message}`;
-    loginError.classList.remove("hidden");
-  }
-});
-
-logoutBtn.addEventListener("click", async () => {
-  await signOut(auth);
-});
-
-onAuthStateChanged(auth, async (user) => {
+requireRoleGuard("admin.html", async (profile) => {
+  currentAdmin = profile;
   loadingSection.classList.add("hidden");
-
-  if (!user) {
-    currentAdmin = null;
-    loginSection.classList.remove("hidden");
-    deniedSection.classList.add("hidden");
-    adminSection.classList.add("hidden");
-    logoutBtn.classList.add("hidden");
-    adminHeaderSub.textContent = "Cafe Management System";
-    return;
-  }
-
-  const profile = await getUserProfile(user);
-  logoutBtn.classList.remove("hidden");
-  loginSection.classList.add("hidden");
+  adminSection.classList.remove("hidden");
   adminHeaderSub.textContent = `${profile.name} (${profile.role})`;
 
-  if (profile.role !== "admin") {
-    currentAdmin = null;
-    deniedSection.classList.remove("hidden");
-    adminSection.classList.add("hidden");
-    return;
+  // Managers can view/export/waive attendance but cannot view/edit settings
+  if (profile.role !== "admin" && settingsCard) {
+    settingsCard.classList.add("hidden");
   }
-
-  currentAdmin = profile;
-  deniedSection.classList.add("hidden");
-  adminSection.classList.remove("hidden");
 
   initDefaultDateFilters();
   currentSettings = await loadAttendanceSettings();
-  populateSettingsForm(currentSettings);
+  if (profile.role === "admin") {
+    populateSettingsForm(currentSettings);
+  }
   await loadAttendanceData();
 });
