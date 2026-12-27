@@ -33,6 +33,32 @@
     </section>
 
     <section id="payrollSection" class="hidden">
+      <!-- Payroll Settings Card (Pay Mode & Working Days) -->
+      <div class="card" style="margin-bottom: 12px;">
+        <div class="row-between" style="margin-bottom: 8px; gap: 8px; flex-wrap: wrap;">
+          <div>
+            <strong>Pay Calculation Settings</strong>
+            <div id="payrollFormulaHint" class="text-muted" style="font-size: 12px; margin-top: 2px;">
+              Prorated: Monthly salary / working days &times; days worked &minus; late deductions &bull; Fixed: Full monthly salary &minus; late deductions
+            </div>
+          </div>
+          <form id="payrollSettingsForm" class="row-gap" style="flex-wrap: wrap; align-items: end;">
+            <div class="form-group" style="margin: 0; min-width: 150px;">
+              <label for="monthlyPayModeSelect" style="font-size: 11px;">Monthly Pay Mode</label>
+              <select id="monthlyPayModeSelect" class="form-control">
+                <option value="prorated">Prorated (per day worked)</option>
+                <option value="fixed">Fixed (full month)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin: 0; width: 115px;">
+              <label for="workingDaysInput" style="font-size: 11px;">Working Days / Mo</label>
+              <input id="workingDaysInput" class="form-control" type="number" min="1" max="31" step="1" value="26" required />
+            </div>
+            <button id="savePayrollSettingsBtn" class="btn btn-secondary btn-sm" type="submit">Save Settings</button>
+          </form>
+        </div>
+      </div>
+
       <!-- Compact KPI Summary Strip (<= 180px on mobile) -->
       <div class="kpi-grid-compact">
         <div class="kpi-compact-card">

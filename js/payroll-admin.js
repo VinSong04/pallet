@@ -9,10 +9,17 @@ import {
   where,
   getDocs,
   serverTimestamp,
+  loadPayrollSettings,
+  loadShopSettings,
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
 import { getLocalMonthString, formatCurrency, formatTime } from "./deduction.js";
-import { aggregateStaffMonthAttendance, computePayrollTotals } from "./payroll-calc.js";
+import {
+  DEFAULT_PAYROLL_SETTINGS,
+  aggregateStaffMonthAttendance,
+  computePayrollTotals,
+  computePayBasisLabel,
+} from "./payroll-calc.js";
 import { logAudit } from "./audit.js";
 import { iconSvg } from "./icons.js";
 
@@ -53,6 +60,12 @@ const kpiTotalLateDed = document.getElementById("kpiTotalLateDed");
 const kpiFinalizedCount = document.getElementById("kpiFinalizedCount");
 const kpiMonthLabel = document.getElementById("kpiMonthLabel");
 
+const payrollSettingsForm = document.getElementById("payrollSettingsForm");
+const monthlyPayModeSelect = document.getElementById("monthlyPayModeSelect");
+const workingDaysInput = document.getElementById("workingDaysInput");
+const savePayrollSettingsBtn = document.getElementById("savePayrollSettingsBtn");
+const payrollFormulaHint = document.getElementById("payrollFormulaHint");
+
 // Staff Modal
 const addStaffBtn = document.getElementById("addStaffBtn");
 const staffModal = document.getElementById("staffModal");
@@ -84,9 +97,11 @@ const reopenReasonInput = document.getElementById("reopenReasonInput");
 const cancelReopenBtn = document.getElementById("cancelReopenBtn");
 
 let currentAdmin = null;
+let payrollSettings = { ...DEFAULT_PAYROLL_SETTINGS };
+let shopSettings = { exchangeRateKHR: 4100, khrRounding: 100 };
 let staffList = [];
 let payrollRows = [];
-let monthAttendanceMap = new Map(); // uid -> check-in records
+let monthAttendanceMap = new Map(); // uid -> all attendance records (in & out)
 let reopeningPayroll = null;
 
 function showAlert(type, msg) {
@@ -188,7 +203,6 @@ async function loadMonthAttendance(month) {
 
   for (const d of snap.docs) {
     const rec = { id: d.id, ...d.data() };
-    if (rec.type !== "in") continue;
     if (!monthAttendanceMap.has(rec.uid)) monthAttendanceMap.set(rec.uid, []);
     monthAttendanceMap.get(rec.uid).push(rec);
   }
@@ -471,7 +485,10 @@ async function generatePayroll() {
       }
 
       const records = monthAttendanceMap.get(staff.uid) || [];
-      const agg = aggregateStaffMonthAttendance(records, staff.currency || "USD");
+      const agg = aggregateStaffMonthAttendance(records, staff.currency || "USD", {
+        month,
+        khrRounding: shopSettings.khrRounding || 100,
+      });
 
       const bonus = existing?.bonus ?? 0;
       const advance = existing?.advance ?? 0;
@@ -485,6 +502,8 @@ async function generatePayroll() {
         bonus,
         advance,
         otherDeductions,
+        payrollSettings,
+        shopSettings,
       });
 
       const payload = {
@@ -494,6 +513,9 @@ async function generatePayroll() {
         baseSalary: totals.baseSalary,
         salaryType: totals.salaryType,
         dailyRate: totals.dailyRate,
+        payBasisLabel: totals.payBasisLabel,
+        monthlyPayMode: totals.monthlyPayMode,
+        workingDaysPerMonth: totals.workingDaysPerMonth,
         daysWorked: agg.daysWorked,
         lateCount: agg.lateCount,
         totalLateMinutes: agg.totalLateMinutes,
@@ -559,6 +581,8 @@ async function saveDraftRow(docId, btnEl) {
     bonus,
     advance,
     otherDeductions,
+    payrollSettings: { monthlyPayMode: "fixed", workingDaysPerMonth: payrollSettings.workingDaysPerMonth },
+    shopSettings,
   });
 
   if (totals.isNegative) {
@@ -698,6 +722,7 @@ function printPayslips(rows) {
             <div>
               <h2 style="margin:0;">☕ PAYSLIP</h2>
               <div style="font-size:13px;">Month: <strong>${r.month}</strong></div>
+              <div style="font-size:12px; color:#555;">${r.payBasisLabel || computePayBasisLabel({ salaryType: r.salaryType }, payrollSettings)}</div>
             </div>
             <div style="text-align:right; font-size:13px;">
               <div>Staff: <strong>${r.staffName}</strong></div>
@@ -837,11 +862,62 @@ reopenForm.addEventListener("submit", async (e) => {
   await loadPayrollForMonth();
 });
 
+function updatePayrollFormulaHint() {
+  if (!payrollFormulaHint) return;
+  const mode = monthlyPayModeSelect?.value || "prorated";
+  const days = Math.max(1, Number(workingDaysInput?.value || 26));
+  if (workingDaysInput) workingDaysInput.disabled = mode === "fixed";
+  payrollFormulaHint.textContent =
+    mode === "fixed"
+      ? "Fixed: Full monthly salary − late deductions (days worked not prorated)"
+      : `Prorated: Monthly salary / ${days} working days × days worked − late deductions`;
+}
+
+monthlyPayModeSelect?.addEventListener("change", updatePayrollFormulaHint);
+workingDaysInput?.addEventListener("input", updatePayrollFormulaHint);
+
+payrollSettingsForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const mode = monthlyPayModeSelect.value === "fixed" ? "fixed" : "prorated";
+  const workingDays = Math.min(31, Math.max(1, Math.round(Number(workingDaysInput.value || 26))));
+  savePayrollSettingsBtn.disabled = true;
+  try {
+    payrollSettings = { monthlyPayMode: mode, workingDaysPerMonth: workingDays };
+    await setDoc(
+      doc(db, "settings", "payroll"),
+      { ...payrollSettings, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    await logAudit({
+      actorUid: currentAdmin.uid,
+      actorName: currentAdmin.name,
+      action: "UPDATE_PAYROLL_SETTINGS",
+      targetCollection: "settings",
+      targetId: "payroll",
+      details: payrollSettings,
+    });
+    updatePayrollFormulaHint();
+    showAlert("success", `Saved payroll settings (${mode}, ${workingDays} days). Click Generate Payroll to recalculate drafts.`);
+  } catch (err) {
+    showAlert("error", `Could not save settings: ${err.message}`);
+  } finally {
+    savePayrollSettingsBtn.disabled = false;
+  }
+});
+
 requireRoleGuard("payroll-admin.html", async (profile) => {
   currentAdmin = profile;
   loadingSection.classList.add("hidden");
   payrollSection.classList.remove("hidden");
   adminHeaderSub.textContent = `${profile.name} (${profile.role})`;
+
+  [payrollSettings, shopSettings] = await Promise.all([
+    loadPayrollSettings(),
+    loadShopSettings(),
+  ]);
+  if (monthlyPayModeSelect) monthlyPayModeSelect.value = payrollSettings.monthlyPayMode || "prorated";
+  if (workingDaysInput) workingDaysInput.value = payrollSettings.workingDaysPerMonth || 26;
+  updatePayrollFormulaHint();
 
   payrollMonthInput.value = getLocalMonthString(new Date());
   await loadStaffProfiles();

@@ -9,9 +9,12 @@ import {
   where,
   getDocs,
   serverTimestamp,
+  Timestamp,
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
 import { getCurrentPositionHighAccuracy } from "./geo.js";
+import { getPhnomPenhDateKey } from "./payroll-calc.js";
+import { logAudit } from "./audit.js";
 import {
   getLocalDateString,
   getLocalMonthString,
@@ -70,11 +73,20 @@ const editReason = document.getElementById("editReason");
 const waiveZeroBtn = document.getElementById("waiveZeroBtn");
 const cancelEditBtn = document.getElementById("cancelEditBtn");
 
+// Check-out Modal Elements
+const checkoutModal = document.getElementById("checkoutModal");
+const checkoutModalInfo = document.getElementById("checkoutModalInfo");
+const checkoutForm = document.getElementById("checkoutForm");
+const checkoutTimeInput = document.getElementById("checkoutTimeInput");
+const checkoutReasonInput = document.getElementById("checkoutReasonInput");
+const cancelCheckoutBtn = document.getElementById("cancelCheckoutBtn");
+
 let currentAdmin = null;
 let currentSettings = null;
 let rawRecords = [];
 let pairedRows = [];
 let editingRecord = null;
+let fixingCheckoutRow = null;
 
 function initDefaultDateFilters() {
   const monthPrefix = getLocalMonthString(new Date());
@@ -250,6 +262,8 @@ function renderTables() {
     return;
   }
 
+  const todayKey = getPhnomPenhDateKey(new Date());
+
   // Mobile Stacked Cards for Attendance Records
   if (attendanceMobileCards) {
     attendanceMobileCards.innerHTML = pairedRows
@@ -259,6 +273,7 @@ function renderTables() {
         const primary = inRec || outRec;
         const inTime = inRec ? formatTime(inRec.timestamp) : "—";
         const outTime = outRec ? formatTime(outRec.timestamp) : "—";
+        const isMissingCheckout = Boolean(inRec && !outRec && row.date < todayKey);
         const lateMin = inRec ? Number(inRec.lateMinutes || 0) : 0;
         const currency = primary?.currency || currentSettings?.currency || "USD";
         const dedAmount = inRec ? Number(inRec.deduction || 0) : 0;
@@ -279,9 +294,10 @@ function renderTables() {
               <div>
                 <strong>${row.staffName}</strong>
                 <div class="text-muted">${row.date}</div>
-                <div class="row-gap" style="margin-top:4px;">
+                <div class="row-gap" style="margin-top:4px; flex-wrap:wrap;">
                   ${inRec ? `<span class="badge badge-checkin">IN ${inTime}</span>` : ""}
-                  ${outRec ? `<span class="badge badge-checkout">OUT ${outTime}</span>` : ""}
+                  ${outRec ? `<span class="badge badge-checkout">OUT ${outTime}${outRec.manualAdjustment ? " (Adj)" : ""}</span>` : ""}
+                  ${isMissingCheckout ? `<span class="badge badge-danger">Missing check-out</span>` : ""}
                 </div>
               </div>
               ${lateBadge}
@@ -291,6 +307,7 @@ function renderTables() {
               <div class="row-gap">
                 ${primary?.lat !== undefined ? `<a class="btn btn-ghost btn-sm" href="https://maps.google.com/?q=${primary.lat},${primary.lng}" target="_blank" rel="noopener">Map</a>` : ""}
                 ${inRec ? `<button class="btn btn-secondary btn-sm edit-ded-btn" data-id="${inRec.id}" type="button">Edit</button>` : ""}
+                ${inRec ? `<button class="btn btn-secondary btn-sm fix-checkout-btn" data-key="${row.key}" type="button">${outRec ? "Fix Out" : "+ Add Out"}</button>` : ""}
               </div>
             </div>
           </div>
@@ -304,8 +321,17 @@ function renderTables() {
       const inRec = row.inRec;
       const outRec = row.outRec;
       const primary = inRec || outRec;
+      const isMissingCheckout = Boolean(inRec && !outRec && row.date < todayKey);
       const inTime = inRec ? `<span class="badge badge-checkin">${formatTime(inRec.timestamp)}</span>` : "—";
-      const outTime = outRec ? `<span class="badge badge-checkout">${formatTime(outRec.timestamp)}</span>` : "—";
+      let outTime = "—";
+      if (outRec) {
+        outTime = `<span class="badge badge-checkout">${formatTime(outRec.timestamp)}</span>`;
+        if (outRec.manualAdjustment) {
+          outTime += `<br><span class="badge badge-info" title="Adjusted by ${outRec.editedByName || ""}: ${outRec.editReason || ""}">Adjusted</span>`;
+        }
+      } else if (isMissingCheckout) {
+        outTime = `<span class="badge badge-danger">Missing check-out</span>`;
+      }
       const lateMin = inRec ? Number(inRec.lateMinutes || 0) : 0;
       const lateHtml =
         lateMin > 0
@@ -346,7 +372,10 @@ function renderTables() {
           : "—";
 
       const actionHtml = inRec
-        ? `<button class="btn btn-secondary btn-sm edit-ded-btn" data-id="${inRec.id}" type="button">Edit</button>`
+        ? `<div class="row-gap">
+             <button class="btn btn-secondary btn-sm edit-ded-btn" data-id="${inRec.id}" type="button">Edit</button>
+             <button class="btn btn-secondary btn-sm fix-checkout-btn" data-key="${row.key}" type="button">${outRec ? "Fix Out" : "+ Add Out"}</button>
+           </div>`
         : "—";
 
       return `
@@ -369,6 +398,9 @@ function renderTables() {
   document.querySelectorAll(".edit-ded-btn").forEach((btn) => {
     btn.addEventListener("click", () => openEditModal(btn.dataset.id));
   });
+  document.querySelectorAll(".fix-checkout-btn").forEach((btn) => {
+    btn.addEventListener("click", () => openCheckoutModal(btn.dataset.key));
+  });
 
   // Monthly Summary per staff
   const summaryMap = new Map();
@@ -384,7 +416,7 @@ function renderTables() {
     }
     const s = summaryMap.get(row.uid);
     if (row.inRec) {
-      s.daysWorked += 1;
+      if (row.outRec) s.daysWorked += 1;
       s.totalLate += Number(row.inRec.lateMinutes || 0);
       s.totalDeduction += Number(row.inRec.deduction || 0);
     }
@@ -418,6 +450,92 @@ function closeEditModal() {
   editingRecord = null;
   editModal.classList.add("hidden");
 }
+
+function openCheckoutModal(rowKey) {
+  const row = pairedRows.find((r) => r.key === rowKey);
+  if (!row || !row.inRec) return;
+  fixingCheckoutRow = row;
+  checkoutModalInfo.textContent = `${row.staffName} • ${row.date} (IN: ${formatTime(row.inRec.timestamp)})`;
+  checkoutTimeInput.value = row.outRec ? formatTime(row.outRec.timestamp) : "17:00";
+  checkoutReasonInput.value = row.outRec?.editReason || "";
+  checkoutModal.classList.remove("hidden");
+}
+
+function closeCheckoutModal() {
+  fixingCheckoutRow = null;
+  checkoutModal.classList.add("hidden");
+}
+
+cancelCheckoutBtn?.addEventListener("click", closeCheckoutModal);
+
+checkoutForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!fixingCheckoutRow || !fixingCheckoutRow.inRec || !currentAdmin) return;
+  const timeVal = checkoutTimeInput.value;
+  const reason = checkoutReasonInput.value.trim();
+  if (!timeVal || !reason) return;
+
+  const { uid, staffName, date, inRec, outRec } = fixingCheckoutRow;
+  const outDate = new Date(`${date}T${timeVal}:00+07:00`);
+  if (Number.isNaN(outDate.getTime())) return;
+
+  const outDocId = `${date}_${uid}_out`;
+  const saveBtn = document.getElementById("saveCheckoutBtn");
+  if (saveBtn) saveBtn.disabled = true;
+
+  try {
+    if (outRec) {
+      await updateDoc(doc(db, "attendance", outDocId), {
+        timestamp: Timestamp.fromDate(outDate),
+        manualAdjustment: true,
+        editReason: reason,
+        editedByUid: currentAdmin.uid,
+        editedByName: currentAdmin.name,
+        editedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(doc(db, "attendance", outDocId), {
+        uid,
+        staffName,
+        date,
+        type: "out",
+        timestamp: Timestamp.fromDate(outDate),
+        lat: Number(inRec.lat ?? 0),
+        lng: Number(inRec.lng ?? 0),
+        accuracy: 0,
+        distance: 0,
+        shiftStart: inRec.shiftStart || currentSettings?.defaultShiftStart || "08:00",
+        lateMinutes: 0,
+        deduction: 0,
+        deductionMode: inRec.deductionMode || currentSettings?.deductionMode || "fixed",
+        currency: inRec.currency || currentSettings?.currency || "USD",
+        manualAdjustment: true,
+        editReason: reason,
+        editedByUid: currentAdmin.uid,
+        editedByName: currentAdmin.name,
+        editedAt: serverTimestamp(),
+      });
+    }
+
+    await logAudit({
+      actorUid: currentAdmin.uid,
+      actorName: currentAdmin.name,
+      action: "FIX_MISSING_CHECKOUT",
+      targetCollection: "attendance",
+      targetId: outDocId,
+      month: date.slice(0, 7),
+      reason,
+      details: { uid, staffName, date, time: timeVal, hadExistingOut: Boolean(outRec) },
+    });
+
+    closeCheckoutModal();
+    await loadAttendanceData();
+  } catch (err) {
+    alert(`Could not save check-out: ${err.message}`);
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
+  }
+});
 
 function escapeCsv(val) {
   const str = String(val ?? "");

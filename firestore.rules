@@ -77,9 +77,18 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Staff salary profiles (baseSalary, salaryType, etc.) - admin-only (manager denied)
+    // Staff salary profiles (baseSalary, salaryType, etc.)
+    // Active users can read ONLY their own doc; only admin can read others or write.
     match /staff/{uid} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin() || (isStaffOrAbove() && request.auth.uid == uid);
+      allow write: if isAdmin();
+    }
+
+    // Payroll settings (monthlyPayMode, workingDaysPerMonth)
+    // All active signed-in users can read; only admin can write.
+    match /settings/payroll {
+      allow read: if isStaffOrAbove();
+      allow write: if isAdmin();
     }
 
     // Attendance settings (store location, radius, grace, deduction rules)
@@ -98,30 +107,58 @@ service cloud.firestore {
     match /attendance/{docId} {
       allow read: if isAdminOrManager() || (isStaffOrAbove() && resource.data.uid == request.auth.uid);
 
-      allow create: if isStaffOrAbove()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.timestamp == request.time
-        && hasValidAttendanceFields(request.resource.data)
-        && docId == (request.resource.data.date + '_' + request.auth.uid + '_' + request.resource.data.type)
-        && (request.resource.data.type == 'in'
-          || exists(/databases/$(database)/documents/attendance/$(request.resource.data.date + '_' + request.auth.uid + '_in')))
-        && exists(/databases/$(database)/documents/settings/attendance)
-        && request.resource.data.distance >= 0
-        && request.resource.data.distance <= attendanceSettings().radiusMeters
-        && request.resource.data.accuracy >= 0
-        && request.resource.data.accuracy <= attendanceSettings().get('maxAccuracyMeters', 60);
+      allow create: if (
+          isStaffOrAbove()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.timestamp == request.time
+          && hasValidAttendanceFields(request.resource.data)
+          && docId == (request.resource.data.date + '_' + request.auth.uid + '_' + request.resource.data.type)
+          && (request.resource.data.type == 'in'
+            || exists(/databases/$(database)/documents/attendance/$(request.resource.data.date + '_' + request.auth.uid + '_in')))
+          && exists(/databases/$(database)/documents/settings/attendance)
+          && request.resource.data.distance >= 0
+          && request.resource.data.distance <= attendanceSettings().radiusMeters
+          && request.resource.data.accuracy >= 0
+          && request.resource.data.accuracy <= attendanceSettings().get('maxAccuracyMeters', 60)
+        ) || (
+          isAdminOrManager()
+          && request.resource.data.type == 'out'
+          && hasValidAttendanceFields(request.resource.data)
+          && docId == (request.resource.data.date + '_' + request.resource.data.uid + '_out')
+          && exists(/databases/$(database)/documents/attendance/$(request.resource.data.date + '_' + request.resource.data.uid + '_in'))
+          && request.resource.data.timestamp is timestamp
+          && request.resource.data.manualAdjustment == true
+          && request.resource.data.editReason is string
+          && request.resource.data.editReason.size() > 0
+          && request.resource.data.editedByUid == request.auth.uid
+          && request.resource.data.editedAt == request.time
+        );
 
-      // Admin or Manager can update ONLY deduction/waive fields with a required reason and server timestamp
-      allow update: if isAdminOrManager()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'deduction', 'originalDeduction', 'editReason', 'editedByUid', 'editedByName', 'editedAt'
-        ])
-        && request.resource.data.deduction is number
-        && request.resource.data.deduction >= 0
-        && request.resource.data.editReason is string
-        && request.resource.data.editReason.size() > 0
-        && request.resource.data.editedByUid == request.auth.uid
-        && request.resource.data.editedAt == request.time;
+      // Admin or Manager can update ONLY deduction/waive fields OR fix a check-out time with a required reason and server timestamp
+      allow update: if isAdminOrManager() && (
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'deduction', 'originalDeduction', 'editReason', 'editedByUid', 'editedByName', 'editedAt'
+          ])
+          && request.resource.data.deduction is number
+          && request.resource.data.deduction >= 0
+          && request.resource.data.editReason is string
+          && request.resource.data.editReason.size() > 0
+          && request.resource.data.editedByUid == request.auth.uid
+          && request.resource.data.editedAt == request.time
+        ) || (
+          resource.data.type == 'out'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'timestamp', 'manualAdjustment', 'editReason', 'editedByUid', 'editedByName', 'editedAt'
+          ])
+          && request.resource.data.timestamp is timestamp
+          && request.resource.data.manualAdjustment == true
+          && request.resource.data.editReason is string
+          && request.resource.data.editReason.size() > 0
+          && request.resource.data.editedByUid == request.auth.uid
+          && request.resource.data.editedAt == request.time
+        )
+      );
 
       allow delete: if isAdmin();
     }
@@ -155,10 +192,16 @@ service cloud.firestore {
       allow delete: if isAdmin() && resource.data.status == 'draft';
     }
 
-    // Append-only audit logs (admin-only; manager denied)
+    // Append-only audit logs (admin-only read; admin create, or manager create ONLY for FIX_MISSING_CHECKOUT)
     match /auditLogs/{logId} {
       allow read: if isAdmin();
-      allow create: if isAdmin()
+      allow create: if (
+          isAdmin()
+          || (isManager()
+            && request.resource.data.action == 'FIX_MISSING_CHECKOUT'
+            && request.resource.data.reason is string
+            && request.resource.data.reason.size() > 0)
+        )
         && request.resource.data.actorUid == request.auth.uid
         && request.resource.data.timestamp == request.time;
       allow update, delete: if false;

@@ -122,6 +122,7 @@ export async function loadAttendanceSettings() {
 }
 
 import { DEFAULT_SHOP_SETTINGS } from "./money.js";
+import { DEFAULT_PAYROLL_SETTINGS } from "./payroll-calc.js";
 
 /**
  * Load shop settings from `settings/shop` (exchange rate, KHR rounding, display mode).
@@ -139,6 +140,25 @@ export async function loadShopSettings() {
   } catch (err) {
     console.warn("Could not load settings/shop:", err);
     return { ...DEFAULT_SHOP_SETTINGS };
+  }
+}
+
+/**
+ * Load payroll settings from `settings/payroll` (monthlyPayMode, workingDaysPerMonth).
+ */
+export async function loadPayrollSettings() {
+  try {
+    const snap = await getDoc(doc(db, "settings", "payroll"));
+    if (!snap.exists()) {
+      return { ...DEFAULT_PAYROLL_SETTINGS };
+    }
+    return {
+      ...DEFAULT_PAYROLL_SETTINGS,
+      ...snap.data(),
+    };
+  } catch (err) {
+    console.warn("Could not load settings/payroll:", err);
+    return { ...DEFAULT_PAYROLL_SETTINGS };
   }
 }
 

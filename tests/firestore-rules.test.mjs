@@ -49,6 +49,17 @@ try {
       currency: "USD",
       active: true,
     });
+    await setDoc(doc(db, "staff", "staff2"), {
+      name: "Vann",
+      baseSalary: 250,
+      salaryType: "monthly",
+      currency: "USD",
+      active: true,
+    });
+    await setDoc(doc(db, "settings", "payroll"), {
+      monthlyPayMode: "prorated",
+      workingDaysPerMonth: 26,
+    });
     await setDoc(doc(db, "staffSchedule", "staff1"), {
       shiftStart: "08:00",
       shiftEnd: "17:00",
@@ -98,8 +109,12 @@ try {
   await assertSucceeds(getDoc(doc(staff1Db, "staffSchedule", "staff1")));
   await assertFails(getDoc(doc(staff1Db, "staffSchedule", "manager1")));
 
-  // 2. Staff CANNOT read staff/{uid} (salary), other's attendance, or auditLogs
-  await assertFails(getDoc(doc(staff1Db, "staff", "staff1")));
+  // 2. Staff CAN read own staff/{uid} and settings/payroll; CANNOT read others' staff/{uid}, write staff/{uid}, read others' attendance, or read auditLogs
+  await assertSucceeds(getDoc(doc(staff1Db, "staff", "staff1")));
+  await assertFails(getDoc(doc(staff1Db, "staff", "staff2")));
+  await assertFails(setDoc(doc(staff1Db, "staff", "staff1"), { baseSalary: 9999 }));
+  await assertSucceeds(getDoc(doc(staff1Db, "settings", "payroll")));
+  await assertFails(setDoc(doc(staff1Db, "settings", "payroll"), { workingDaysPerMonth: 10 }));
   await assertFails(getDoc(doc(staff1Db, "attendance", "2026-12-19_staff2_in")));
   await assertFails(getDoc(doc(staff1Db, "auditLogs", "log1")));
 
@@ -133,11 +148,46 @@ try {
     })
   );
 
-  // 6. Manager CANNOT read/write payroll (other's), staff salary, settings write, auditLogs, or users roles
+  // 6. Manager CANNOT read/write other's payroll, other's staff salary, settings write, auditLogs read, or users roles
   await assertFails(getDoc(doc(managerDb, "staff", "staff1")));
   await assertFails(getDoc(doc(managerDb, "payroll", "2026-12_staff1")));
   await assertFails(updateDoc(doc(managerDb, "settings", "attendance"), { radiusMeters: 50 }));
+  await assertFails(updateDoc(doc(managerDb, "settings", "payroll"), { workingDaysPerMonth: 20 }));
   await assertFails(getDoc(doc(managerDb, "auditLogs", "log1")));
+
+  // 6b. Manager CAN fix a missing check-out with reason + manualAdjustment + FIX_MISSING_CHECKOUT audit log
+  await assertSucceeds(
+    setDoc(doc(managerDb, "attendance", "2026-12-19_staff2_out"), {
+      uid: "staff2",
+      staffName: "Staff 2",
+      date: "2026-12-19",
+      type: "out",
+      timestamp: Timestamp.now(),
+      lat: 11.5564,
+      lng: 104.9282,
+      accuracy: 0,
+      distance: 0,
+      shiftStart: "08:00",
+      lateMinutes: 0,
+      deduction: 0,
+      deductionMode: "fixed",
+      currency: "USD",
+      manualAdjustment: true,
+      editReason: "Forgot to check out",
+      editedByUid: "manager1",
+      editedByName: "Manager",
+      editedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(managerDb, "auditLogs", "fix_log1"), {
+      actorUid: "manager1",
+      actorName: "Manager",
+      action: "FIX_MISSING_CHECKOUT",
+      reason: "Forgot to check out",
+      timestamp: serverTimestamp(),
+    })
+  );
 
   // 7. Attendance create: deterministic ID, request.time, radius, check-out requires check-in
   const validAttendanceBase = {

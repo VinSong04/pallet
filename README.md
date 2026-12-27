@@ -7,7 +7,7 @@ Mobile-first, bilingual (Khmer + English) GPS Staff Attendance PWA built with mo
 - `index.html` & `js/staff.js`: Staff Check In / Check Out page, high-accuracy GPS check (15s timeout), Haversine distance + accuracy validation, today's status, and recent history.
 - `admin.html` & `js/admin.js`: Admin attendance dashboard (`role == "admin"`), store GPS & deduction settings (`settings/attendance`), attendance table with date/staff filters, monthly summary per staff, CSV export, and deduction edit/waive with required reason audit log.
 - `payroll-admin.html` & `js/payroll-admin.js`: Admin Payroll dashboard (`staff/{uid}`, `payroll/{YYYY-MM}_{uid}`, `auditLogs`), monthly payroll generation, draft editing, late-day drill-down, finalize/mark paid/reopen with reason, CSV export, and printable A5/A4 payslips.
-- `payslip.html` & `js/payslip.js`: Staff read-only "My Payslip" page showing finalized/paid payslips and late arrival history.
+- `payslip.html` & `js/payslip.js`: Staff/Manager/Admin read-only "My Payslip" page featuring the **This month so far / ប្រាក់ខែបច្ចុប្បន្ន** running salary estimate (with month selector, dual-currency equivalent, day-by-day breakdown, and missing check-out alerts) plus finalized/paid payslips and late arrival history.
 - `js/payroll-calc.js` & `js/audit.js`: Pure payroll aggregation/calculation logic and `auditLogs` writer.
 - `tests/payroll.test.mjs` & `tests/test-runner.html`: Unit test cases for payroll aggregation, waived deductions, daily/monthly salaries, and negative netPay checks.
 - `js/firebase-config.js`: Firebase v11 modular SDK setup, `getUserProfile`, and `loadAttendanceSettings`.
@@ -69,7 +69,7 @@ Mobile-first, bilingual (Khmer + English) GPS Staff Attendance PWA built with mo
 - **Authorized Domains**:
   - Ensure `<your-github-username>.github.io` is added in **Firebase Console → Authentication → Settings → Authorized domains**.
 - **Service Worker Cache Version Bump**:
-  - Whenever you deploy changes, bump `CACHE_NAME` in `sw.js` (e.g., `cafe-attendance-v2` → `cafe-attendance-v3`). Users refresh once (or close and reopen the installed PWA) to activate the new worker.
+  - Whenever you deploy changes, bump `CACHE_NAME` in `sw.js` (e.g., `cafe-attendance-v27` → `cafe-attendance-v28`). Users refresh once (or close and reopen the installed PWA) to activate the new worker.
 - **Public Firebase Web Config & Secrets**:
   - `firebaseConfig` in `js/firebase-config.js` is **public by design** in static web apps; all data protection is enforced by `firestore.rules`.
   - **Never** commit Firebase Admin SDK service account keys, `.env` secrets, or private tokens to the repository.

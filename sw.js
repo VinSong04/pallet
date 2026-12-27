@@ -1,4 +1,4 @@
-const CACHE_NAME = "cafe-attendance-v27";
+const CACHE_NAME = "cafe-attendance-v28";
 const APP_SHELL = [
   "./",
   "./index.html",
