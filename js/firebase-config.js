@@ -11,6 +11,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {
   getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc,
   getDoc,
   setDoc,
@@ -19,6 +22,8 @@ import {
   addDoc,
   writeBatch,
   increment,
+  onSnapshot,
+  onSnapshotsInSync,
   collection,
   query,
   where,
@@ -45,7 +50,15 @@ export const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+let firestoreInstance;
+try {
+  firestoreInstance = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  });
+} catch {
+  firestoreInstance = getFirestore(app);
+}
+export const db = firestoreInstance;
 
 export const DEFAULT_ATTENDANCE_SETTINGS = {
   storeLat: 11.5564, // Default: Phnom Penh
@@ -146,6 +159,8 @@ export {
   addDoc,
   writeBatch,
   increment,
+  onSnapshot,
+  onSnapshotsInSync,
   collection,
   query,
   where,

@@ -14,6 +14,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css?v=24" />
+  <style>
+    @media print {
+      header.app-header, .no-print, .nav-sidebar, .nav-drawer {
+        display: none !important;
+      }
+      body, .container, .card, .kpi-card {
+        background: #fff !important;
+        color: #000 !important;
+        border-color: #ccc !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
 </head>
 <body>
   <header class="app-header">
@@ -21,7 +34,7 @@
       <img src="./icons/cafe-pallet-logo.jpg" alt="Cafe Pallet" width="56" height="36" class="brand-logo-img" />
       <div>
         <h1 class="brand-title">Sales Reports / របាយការណ៍</h1>
-        <p class="brand-sub" id="headerSub">Dual-Currency Analytics</p>
+        <p class="brand-sub" id="headerSub">Daily &amp; Monthly Analytics</p>
       </div>
     </div>
     <div class="header-actions"></div>
@@ -34,69 +47,64 @@
     </section>
 
     <section id="mainSection" class="hidden">
-      <!-- Date Filter & CSV Export -->
-      <div class="card">
+      <!-- Mode & Controls -->
+      <div class="card no-print">
         <div class="form-grid form-grid-3" style="align-items: end;">
           <div class="form-group">
-            <label for="reportStartDate">From Date</label>
-            <input id="reportStartDate" class="form-control" type="date" />
+            <label for="reportModeSelect">Report Mode</label>
+            <select id="reportModeSelect" class="form-control">
+              <option value="day">Single Day (dailySummary)</option>
+              <option value="month">Monthly (<= 31 days)</option>
+            </select>
           </div>
-          <div class="form-group">
-            <label for="reportEndDate">To Date</label>
-            <input id="reportEndDate" class="form-control" type="date" />
+          <div class="form-group" id="dayPickerGroup">
+            <label for="reportDayInput">Select Date</label>
+            <input id="reportDayInput" class="form-control" type="date" />
           </div>
-          <div class="form-group" style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button type="button" id="applyReportFilterBtn" class="btn btn-primary">Load Report</button>
-            <button type="button" id="exportSummaryCsvBtn" class="btn btn-secondary">Daily CSV</button>
+          <div class="form-group hidden" id="monthPickerGroup">
+            <label for="reportMonthInput">Select Month</label>
+            <input id="reportMonthInput" class="form-control" type="month" />
+          </div>
+          <div class="form-group" style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" id="loadReportBtn" class="btn btn-primary">Load</button>
+            <button type="button" id="exportSummaryCsvBtn" class="btn btn-secondary">Summary CSV</button>
             <button type="button" id="exportSalesCsvBtn" class="btn btn-secondary">Sales CSV</button>
+            <button type="button" id="printReportBtn" class="btn btn-secondary">Print</button>
           </div>
         </div>
       </div>
+
+      <!-- Day Close Non-Zero Difference Alert -->
+      <div id="dayCloseDiffAlert" class="alert alert-warning hidden" style="margin-bottom: 14px;"></div>
 
       <!-- KPIs -->
       <div class="kpi-grid" style="margin-bottom: 16px;">
         <div class="kpi-card">
           <div class="kpi-top"><span>Total Revenue</span></div>
-          <div class="kpi-value" id="kpiTotalRev" style="font-size: 18px;">$0.00 · 0៛</div>
+          <div class="kpi-value" id="kpiTotalRev" style="font-size: 17px;">$0.00 · 0៛</div>
+          <small id="kpiComparisonText" class="text-muted"></small>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>Cash Sales</span></div>
-          <div class="kpi-value" id="kpiCashRev" style="font-size: 18px;">$0.00 · 0៛</div>
+          <div class="kpi-top"><span>Orders / Avg Order</span></div>
+          <div class="kpi-value" id="kpiOrdersAvg" style="font-size: 17px;">0 / $0.00</div>
+          <small id="kpiItemsSoldText" class="text-muted">0 items sold</small>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>ABA-KHQR Sales</span></div>
-          <div class="kpi-value" id="kpiKhqrRev" style="font-size: 18px;">$0.00 · 0៛</div>
+          <div class="kpi-top"><span>Cash vs ABA-KHQR</span></div>
+          <div class="kpi-value" id="kpiPaymentSplit" style="font-size: 15px;">Cash: $0 · KHQR: $0</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>Orders</span></div>
-          <div class="kpi-value" id="kpiSaleCount">0</div>
+          <div class="kpi-top"><span>Est. Profit (USD) / Voids</span></div>
+          <div class="kpi-value" id="kpiProfitVoids" style="font-size: 16px;">$0.00 / 0 voids</div>
+          <small id="kpiExpensesSub" class="text-muted"></small>
         </div>
       </div>
 
-      <!-- Monthly Profit & Expenses Summary -->
-      <div class="card">
-        <div class="card-title"><span>Expenses &amp; Net Profit (Period)</span></div>
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-top"><span>Expenses</span></div>
-            <div class="kpi-value" id="kpiExpenses" style="font-size: 18px;">$0.00 · 0៛</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-top"><span>Stock Purchases</span></div>
-            <div class="kpi-value" id="kpiStockPurchases" style="font-size: 18px;">$0.00 · 0៛</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-top"><span>Net Profit (USD)</span></div>
-            <div class="kpi-value" id="kpiNetProfitUsd">$0.00</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Revenue Chart (USD / KHR Toggle) -->
+      <!-- Chart (Hourly in Day mode, Daily in Month mode) -->
       <div class="card">
         <div class="card-title">
-          <span>Daily Revenue Chart</span>
-          <div style="display: flex; gap: 6px;">
+          <span id="chartTitle">Sales by Hour</span>
+          <div class="no-print" style="display: flex; gap: 6px;">
             <button type="button" id="chartUsdBtn" class="btn btn-primary btn-sm">USD ($)</button>
             <button type="button" id="chartKhrBtn" class="btn btn-secondary btn-sm">KHR (៛)</button>
           </div>
@@ -104,40 +112,72 @@
         <div id="revenueChartContainer" style="width: 100%; overflow-x: auto;"></div>
       </div>
 
-      <!-- Daily Breakdown Table -->
-      <div class="card">
-        <div class="card-title"><span>Daily Breakdown</span></div>
+      <!-- Monthly Insights (Best Day + Weekday Pattern) -->
+      <div id="monthlyInsightsCard" class="card hidden">
+        <div class="card-title"><span>Monthly Insights &amp; Weekday Pattern</span></div>
+        <div id="bestDayText" style="margin-bottom: 10px;"></div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Date</th>
+                <th>Weekday</th>
                 <th>Orders</th>
-                <th>Total (USD / KHR)</th>
-                <th>Cash (USD / KHR)</th>
-                <th>KHQR (USD / KHR)</th>
-                <th>Net Cash Expected</th>
+                <th>Revenue (USD / KHR)</th>
               </tr>
             </thead>
-            <tbody id="dailySummaryBody"></tbody>
+            <tbody id="weekdayPatternBody"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- Top Products -->
+      <!-- Category Breakdown -->
       <div class="card">
-        <div class="card-title"><span>Product Breakdown</span></div>
+        <div class="card-title"><span>Category Breakdown</span></div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Qty Sold</th>
+                <th>Category</th>
+                <th>Qty</th>
+                <th>Revenue (USD / KHR)</th>
+                <th>% Share</th>
+              </tr>
+            </thead>
+            <tbody id="categoryBreakdownBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sales by Item (Sorted by Qty with % Share) -->
+      <div class="card">
+        <div class="card-title"><span>Sales by Item (Sorted by Qty)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>% Share</th>
                 <th>Revenue (USD / KHR)</th>
               </tr>
             </thead>
             <tbody id="productBreakdownBody"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- Top 10 & Slowest Items (Month mode) -->
+      <div id="topSlowCard" class="card hidden">
+        <div class="card-title"><span>Top 10 &amp; Slowest Items</span></div>
+        <div class="form-grid form-grid-2">
+          <div>
+            <strong>Top 10 Items</strong>
+            <ul id="top10List" style="margin-top: 6px; padding-left: 18px;"></ul>
+          </div>
+          <div>
+            <strong>Slowest Items</strong>
+            <ul id="slowestList" style="margin-top: 6px; padding-left: 18px;"></ul>
+          </div>
         </div>
       </div>
     </section>

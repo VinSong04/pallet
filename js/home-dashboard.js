@@ -1,5 +1,6 @@
-import { db, collection, query, where, getDocs, loadAttendanceSettings } from "./firebase-config.js";
+import { db, collection, query, where, limit, getDocs, loadAttendanceSettings } from "./firebase-config.js";
 import { getLocalDateString, formatCurrency, formatTime } from "./deduction.js";
+import { computeStockStatus } from "./money.js";
 import { iconSvg } from "./icons.js";
 
 /**
@@ -12,11 +13,23 @@ export async function loadHomeDashboard(currentUid = null) {
   if (dateEl) dateEl.textContent = `Today: ${todayStr}`;
 
   try {
-    const [settings, attSnap, schedSnap] = await Promise.all([
+    const [settings, attSnap, schedSnap, stockSnap] = await Promise.all([
       loadAttendanceSettings(),
       getDocs(query(collection(db, "attendance"), where("date", "==", todayStr))),
       getDocs(collection(db, "staffSchedule")),
+      getDocs(query(collection(db, "stockItems"), limit(200))),
     ]);
+
+    const lowBadge = document.getElementById("lowStockHomeBadge");
+    if (lowBadge) {
+      let lowCount = 0;
+      stockSnap.docs.forEach((d) => {
+        const s = d.data();
+        if (computeStockStatus(s.qty, s.minQty).status !== "ok") lowCount++;
+      });
+      lowBadge.textContent = `${lowCount} low`;
+      lowBadge.classList.toggle("hidden", lowCount === 0);
+    }
 
     const allToday = attSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const checkIns = allToday

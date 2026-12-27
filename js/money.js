@@ -238,6 +238,28 @@ export function computeDayCloseDiff({
 }
 
 /**
+ * Compute line totals for a given quantity using money module rounding.
+ */
+export function computeLineTotals(unitPriceUSD, unitPriceKHR, qty) {
+  const cleanQty = Math.max(0, Math.floor(Number(qty) || 0));
+  return {
+    lineTotalUSD: roundUSD((Number(unitPriceUSD) || 0) * cleanQty),
+    lineTotalKHR: Math.round((Number(unitPriceKHR) || 0) * cleanQty),
+  };
+}
+
+/**
+ * Determine stock status: "out" (<= 0, flagged if negative), "low" (<= minQty), or "ok".
+ */
+export function computeStockStatus(qty, minQty = 0) {
+  const q = Number(qty) || 0;
+  const m = Number(minQty) || 0;
+  if (q <= 0) return { status: "out", isNegative: q < 0, label: q < 0 ? "Out (Neg)" : "Out" };
+  if (q <= m) return { status: "low", isNegative: false, label: "Low" };
+  return { status: "ok", isNegative: false, label: "OK" };
+}
+
+/**
  * Format USD currency string, e.g. "$2.50" or "-$1.25".
  */
 export function formatUSD(amount) {

@@ -2,19 +2,23 @@ import {
   db,
   doc,
   collection,
+  query,
+  where,
+  orderBy,
+  limit,
   getDocs,
   writeBatch,
   addDoc,
-  increment,
   serverTimestamp,
   loadShopSettings,
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
-import { getLocalDateString } from "./deduction.js";
+import { getLocalDateString, formatTime } from "./deduction.js";
 import {
   DEFAULT_SHOP_SETTINGS,
   roundUSD,
   khrToUsd,
+  computeStockStatus,
   formatUSD,
   formatKHR,
 } from "./money.js";
@@ -23,15 +27,38 @@ const loadingSection = document.getElementById("loadingSection");
 const mainSection = document.getElementById("mainSection");
 const headerSub = document.getElementById("headerSub");
 
-const stockPurchaseForm = document.getElementById("stockPurchaseForm");
-const spProductSelect = document.getElementById("spProductSelect");
-const spDateInput = document.getElementById("spDateInput");
-const spQtyInput = document.getElementById("spQtyInput");
-const spAmountInput = document.getElementById("spAmountInput");
-const spCurrencySelect = document.getElementById("spCurrencySelect");
-const spUsdPreview = document.getElementById("spUsdPreview");
-const spUpdateCostChk = document.getElementById("spUpdateCostChk");
-const spFeedback = document.getElementById("spFeedback");
+const kpiTotalItems = document.getElementById("kpiTotalItems");
+const kpiLowOutCount = document.getElementById("kpiLowOutCount");
+const kpiStockValueUsd = document.getElementById("kpiStockValueUsd");
+
+const toggleNewItemBtn = document.getElementById("toggleNewItemBtn");
+const newStockItemForm = document.getElementById("newStockItemForm");
+const siNameInput = document.getElementById("siNameInput");
+const siUnitInput = document.getElementById("siUnitInput");
+const siMinQtyInput = document.getElementById("siMinQtyInput");
+const siQtyInput = document.getElementById("siQtyInput");
+const siCostInput = document.getElementById("siCostInput");
+const siCostCurrSelect = document.getElementById("siCostCurrSelect");
+const siFeedback = document.getElementById("siFeedback");
+
+const stockItemsBody = document.getElementById("stockItemsBody");
+const reorderListContainer = document.getElementById("reorderListContainer");
+
+const stockMovementForm = document.getElementById("stockMovementForm");
+const smItemSelect = document.getElementById("smItemSelect");
+const smTypeSelect = document.getElementById("smTypeSelect");
+const smQtyLabel = document.getElementById("smQtyLabel");
+const smQtyInput = document.getElementById("smQtyInput");
+const smCostGroup = document.getElementById("smCostGroup");
+const smAmountInput = document.getElementById("smAmountInput");
+const smCurrencySelect = document.getElementById("smCurrencySelect");
+const smUsdPreview = document.getElementById("smUsdPreview");
+const smReasonGroup = document.getElementById("smReasonGroup");
+const smReasonInput = document.getElementById("smReasonInput");
+const smFeedback = document.getElementById("smFeedback");
+
+const historyItemFilter = document.getElementById("historyItemFilter");
+const movementsBody = document.getElementById("movementsBody");
 
 const expenseForm = document.getElementById("expenseForm");
 const expTitleInput = document.getElementById("expTitleInput");
@@ -41,13 +68,11 @@ const expAmountInput = document.getElementById("expAmountInput");
 const expCurrencySelect = document.getElementById("expCurrencySelect");
 const expUsdPreview = document.getElementById("expUsdPreview");
 const expFeedback = document.getElementById("expFeedback");
-
-const stockPurchasesBody = document.getElementById("stockPurchasesBody");
 const expensesBody = document.getElementById("expensesBody");
 
 let currentUser = null;
 let shopSettings = { ...DEFAULT_SHOP_SETTINGS };
-let products = [];
+let stockItems = [];
 
 function computeAmountUSD(amount, currency) {
   const n = Number(amount) || 0;
@@ -57,9 +82,9 @@ function computeAmountUSD(amount, currency) {
 }
 
 function updatePreviews() {
-  const spAmt = Number(spAmountInput.value) || 0;
-  spUsdPreview.textContent = spCurrencySelect.value === "KHR" && spAmt > 0
-    ? `= ${formatUSD(computeAmountUSD(spAmt, "KHR"))} at ${shopSettings.exchangeRateKHR}៛/$`
+  const smAmt = Number(smAmountInput.value) || 0;
+  smUsdPreview.textContent = smCurrencySelect.value === "KHR" && smAmt > 0
+    ? `= ${formatUSD(computeAmountUSD(smAmt, "KHR"))} at ${shopSettings.exchangeRateKHR}៛/$`
     : "";
 
   const expAmt = Number(expAmountInput.value) || 0;
@@ -68,54 +93,143 @@ function updatePreviews() {
     : "";
 }
 
-[spAmountInput, spCurrencySelect, expAmountInput, expCurrencySelect].forEach((el) => {
+function updateMovementTypeUI() {
+  const t = smTypeSelect.value;
+  const isPurchase = t === "in_purchase";
+  smCostGroup.classList.toggle("hidden", !isPurchase);
+  smReasonGroup.classList.toggle("hidden", isPurchase);
+  smAmountInput.required = isPurchase;
+  smReasonInput.required = !isPurchase;
+  smQtyLabel.textContent = t === "adjust" ? "Counted Physical Qty (New Total)" : "Quantity";
+}
+
+smTypeSelect.addEventListener("change", updateMovementTypeUI);
+[smAmountInput, smCurrencySelect, expAmountInput, expCurrencySelect].forEach((el) => {
   el.addEventListener("input", updatePreviews);
   el.addEventListener("change", updatePreviews);
 });
 
-async function loadProducts() {
-  const snap = await getDocs(collection(db, "products"));
-  products = snap.docs
+toggleNewItemBtn.addEventListener("click", () => {
+  newStockItemForm.classList.toggle("hidden");
+});
+
+async function loadStockItems() {
+  const snap = await getDocs(query(collection(db, "stockItems"), limit(200)));
+  stockItems = snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
-  spProductSelect.innerHTML = products.length
-    ? products.map((p) => `<option value="${p.id}">${p.name} (Stock: ${p.stockQty ?? 0})</option>`).join("")
-    : `<option value="">No products available</option>`;
-}
+  let lowOrOut = 0;
+  let totalValueUSD = 0;
+  const reorderItems = [];
 
-async function loadLists() {
-  const [spSnap, expSnap] = await Promise.all([
-    getDocs(collection(db, "stockPurchases")),
-    getDocs(collection(db, "expenses")),
-  ]);
+  for (const item of stockItems) {
+    const qty = Number(item.qty) || 0;
+    const minQty = Number(item.minQty) || 0;
+    const costUSD = Number(item.costUSD) || 0;
+    if (qty > 0) totalValueUSD += qty * costUSD;
+    const st = computeStockStatus(qty, minQty);
+    if (st.status !== "ok") {
+      lowOrOut++;
+      reorderItems.push({ ...item, st });
+    }
+  }
 
-  const spRows = spSnap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-    .slice(0, 30);
+  kpiTotalItems.textContent = String(stockItems.length);
+  kpiLowOutCount.textContent = String(lowOrOut);
+  kpiLowOutCount.style.color = lowOrOut > 0 ? "var(--danger)" : "var(--success)";
+  kpiStockValueUsd.textContent = formatUSD(totalValueUSD);
 
-  stockPurchasesBody.innerHTML = spRows.length
-    ? spRows
+  const opts = stockItems.map((i) => `<option value="${i.id}">${i.name} (${i.qty ?? 0} ${i.unit || ""})</option>`).join("");
+  smItemSelect.innerHTML = opts || `<option value="">No stock items</option>`;
+  const prevHist = historyItemFilter.value;
+  historyItemFilter.innerHTML = `<option value="">Select item to view...</option>` + opts;
+  if (prevHist) historyItemFilter.value = prevHist;
+
+  stockItemsBody.innerHTML = stockItems.length
+    ? stockItems
+        .map((i) => {
+          const qty = Number(i.qty) || 0;
+          const minQty = Number(i.minQty) || 0;
+          const cost = Number(i.costUSD) || 0;
+          const st = computeStockStatus(qty, minQty);
+          const badgeClass = st.status === "out" ? "badge-danger" : st.status === "low" ? "badge-warning" : "badge-success";
+          const val = qty > 0 ? roundUSD(qty * cost) : 0;
+          return `
+            <tr>
+              <td><strong>${i.name}</strong> <span class="text-muted">(${i.unit || ""})</span></td>
+              <td>${qty}</td>
+              <td>${minQty}</td>
+              <td><span class="badge ${badgeClass}">${st.label}</span></td>
+              <td>${formatUSD(cost)}</td>
+              <td>${formatUSD(val)}</td>
+              <td><button type="button" class="btn btn-secondary btn-sm view-hist-btn" data-id="${i.id}">History</button></td>
+            </tr>
+          `;
+        })
+        .join("")
+    : `<tr><td colspan="7" class="text-muted">No stock items yet.</td></tr>`;
+
+  stockItemsBody.querySelectorAll(".view-hist-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      historyItemFilter.value = btn.dataset.id;
+      loadMovementsForItem(btn.dataset.id);
+    });
+  });
+
+  reorderListContainer.innerHTML = reorderItems.length
+    ? reorderItems
         .map(
-          (r) => `
-      <tr>
-        <td>${r.date || "—"}</td>
-        <td>${r.productName || "—"}</td>
-        <td>+${r.qty || 0}</td>
-        <td>${r.currency === "KHR" ? formatKHR(r.amount) : formatUSD(r.amount)}</td>
-        <td>${r.exchangeRate || "—"}</td>
-        <td><strong>${formatUSD(r.amountUSD)}</strong></td>
-      </tr>`
+          (r) =>
+            `<div class="row-between" style="padding: 6px 0; border-bottom: 1px solid var(--border);">
+              <span><strong>${r.name}</strong> (${r.qty} / min ${r.minQty} ${r.unit || ""})</span>
+              <span class="badge ${r.st.status === "out" ? "badge-danger" : "badge-warning"}">${r.st.label}</span>
+            </div>`
         )
         .join("")
-    : `<tr><td colspan="6" class="text-muted">No stock purchases yet.</td></tr>`;
+    : `<span class="text-muted">All stock levels OK.</span>`;
+}
 
-  const expRows = expSnap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
-    .slice(0, 30);
+async function loadMovementsForItem(stockItemId) {
+  if (!stockItemId) {
+    movementsBody.innerHTML = `<tr><td colspan="5" class="text-muted">Select an item above.</td></tr>`;
+    return;
+  }
+  const snap = await getDocs(
+    query(
+      collection(db, "stockMovements"),
+      where("stockItemId", "==", stockItemId),
+      orderBy("createdAt", "desc"),
+      limit(50)
+    )
+  );
+  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  movementsBody.innerHTML = rows.length
+    ? rows
+        .map((m) => {
+          const deltaText = m.delta >= 0 ? `+${m.delta}` : String(m.delta);
+          return `
+            <tr>
+              <td>${formatTime(m.createdAt)}</td>
+              <td><span class="badge badge-info">${m.type}</span></td>
+              <td>${deltaText}</td>
+              <td>${m.newQty ?? "—"}</td>
+              <td>${m.reason || m.refId || "—"}</td>
+            </tr>
+          `;
+        })
+        .join("")
+    : `<tr><td colspan="5" class="text-muted">No movements recorded for this item.</td></tr>`;
+}
 
+historyItemFilter.addEventListener("change", () => loadMovementsForItem(historyItemFilter.value));
+
+async function loadExpenses() {
+  if (!["admin", "manager"].includes(currentUser.role)) return;
+  const expSnap = await getDocs(
+    query(collection(db, "expenses"), orderBy("date", "desc"), limit(50))
+  );
+  const expRows = expSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
   expensesBody.innerHTML = expRows.length
     ? expRows
         .map(
@@ -133,52 +247,142 @@ async function loadLists() {
     : `<tr><td colspan="6" class="text-muted">No expenses recorded yet.</td></tr>`;
 }
 
-stockPurchaseForm.addEventListener("submit", async (e) => {
+newStockItemForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  spFeedback.textContent = "Saving...";
+  siFeedback.textContent = "Saving...";
   try {
-    const productId = spProductSelect.value;
-    const prod = products.find((p) => p.id === productId);
-    if (!prod) throw new Error("Select a product.");
+    const costRaw = Number(siCostInput.value) || 0;
+    const costUSD = computeAmountUSD(costRaw, siCostCurrSelect.value);
+    const qty = Number(siQtyInput.value) || 0;
+    await addDoc(collection(db, "stockItems"), {
+      name: siNameInput.value.trim(),
+      unit: siUnitInput.value.trim(),
+      minQty: Math.max(0, Number(siMinQtyInput.value) || 0),
+      qty,
+      costUSD,
+      active: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    newStockItemForm.reset();
+    siFeedback.textContent = "Saved!";
+    await loadStockItems();
+  } catch (err) {
+    siFeedback.textContent = `Error: ${err.message}`;
+  }
+});
 
-    const qty = Math.max(1, Math.floor(Number(spQtyInput.value) || 1));
-    const amount = Number(spAmountInput.value) || 0;
-    const currency = spCurrencySelect.value === "KHR" ? "KHR" : "USD";
-    const amountUSD = computeAmountUSD(amount, currency);
-    if (amount <= 0 || amountUSD <= 0) throw new Error("Amount must be > 0.");
+stockMovementForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  smFeedback.textContent = "Saving...";
+  try {
+    const itemId = smItemSelect.value;
+    const item = stockItems.find((i) => i.id === itemId);
+    if (!item) throw new Error("Select a stock item.");
+
+    const type = smTypeSelect.value;
+    const qtyInput = Number(smQtyInput.value);
+    if (!Number.isFinite(qtyInput)) throw new Error("Invalid quantity.");
+
+    const currentQty = Number(item.qty) || 0;
+    let delta = 0;
+    let newQty = currentQty;
+    const today = getLocalDateString(new Date());
 
     const batch = writeBatch(db);
-    const spRef = doc(collection(db, "stockPurchases"));
-    batch.set(spRef, {
-      productId,
-      productName: prod.name || "",
-      date: spDateInput.value,
-      qty,
-      amount: currency === "KHR" ? Math.round(amount) : roundUSD(amount),
-      currency,
-      exchangeRate: shopSettings.exchangeRateKHR,
-      amountUSD,
-      createdByUid: currentUser.uid,
-      createdAt: serverTimestamp(),
-    });
+    const itemRef = doc(db, "stockItems", itemId);
+    const moveRef = doc(collection(db, "stockMovements"));
 
-    const prodUpdate = {
-      stockQty: increment(qty),
-      updatedAt: serverTimestamp(),
-    };
-    if (spUpdateCostChk.checked) {
-      prodUpdate.costUSD = roundUSD(amountUSD / qty);
+    if (type === "in_purchase") {
+      if (qtyInput <= 0) throw new Error("Purchase quantity must be > 0.");
+      const amount = Number(smAmountInput.value) || 0;
+      const currency = smCurrencySelect.value === "KHR" ? "KHR" : "USD";
+      const amountUSD = computeAmountUSD(amount, currency);
+      if (amount <= 0 || amountUSD <= 0) throw new Error("Cost amount must be > 0.");
+
+      delta = qtyInput;
+      newQty = currentQty + delta;
+      const unitCostUSD = roundUSD(amountUSD / qtyInput);
+
+      batch.set(doc(collection(db, "stockPurchases")), {
+        stockItemId: itemId,
+        productName: item.name,
+        date: today,
+        qty: qtyInput,
+        amount: currency === "KHR" ? Math.round(amount) : roundUSD(amount),
+        currency,
+        exchangeRate: shopSettings.exchangeRateKHR,
+        amountUSD,
+        createdByUid: currentUser.uid,
+        createdAt: serverTimestamp(),
+      });
+
+      batch.update(itemRef, {
+        qty: newQty,
+        costUSD: unitCostUSD,
+        updatedAt: serverTimestamp(),
+      });
+
+      batch.set(moveRef, {
+        stockItemId: itemId,
+        itemName: item.name,
+        type: "in_purchase",
+        delta,
+        newQty,
+        reason: `Purchase (${currency === "KHR" ? formatKHR(amount) : formatUSD(amount)})`,
+        createdByUid: currentUser.uid,
+        createdAt: serverTimestamp(),
+      });
+    } else if (type === "out_waste") {
+      if (qtyInput <= 0) throw new Error("Waste quantity must be > 0.");
+      const reason = smReasonInput.value.trim();
+      if (!reason) throw new Error("Reason is required.");
+      delta = -qtyInput;
+      newQty = currentQty + delta;
+
+      batch.update(itemRef, { qty: newQty, updatedAt: serverTimestamp() });
+      batch.set(moveRef, {
+        stockItemId: itemId,
+        itemName: item.name,
+        type: "out_waste",
+        delta,
+        newQty,
+        reason,
+        createdByUid: currentUser.uid,
+        createdAt: serverTimestamp(),
+      });
+    } else {
+      // adjust (physical count)
+      const reason = smReasonInput.value.trim();
+      if (!reason) throw new Error("Reason is required.");
+      newQty = qtyInput;
+      delta = newQty - currentQty;
+
+      batch.update(itemRef, { qty: newQty, updatedAt: serverTimestamp() });
+      batch.set(moveRef, {
+        stockItemId: itemId,
+        itemName: item.name,
+        type: "adjust",
+        delta,
+        newQty,
+        reason,
+        createdByUid: currentUser.uid,
+        createdAt: serverTimestamp(),
+      });
     }
-    batch.update(doc(db, "products", productId), prodUpdate);
 
     await batch.commit();
-    spAmountInput.value = "";
-    spQtyInput.value = "1";
-    spFeedback.textContent = "Saved!";
+    smQtyInput.value = "";
+    smAmountInput.value = "";
+    smReasonInput.value = "";
+    smFeedback.textContent = "Movement recorded!";
     updatePreviews();
-    await Promise.all([loadProducts(), loadLists()]);
+    await loadStockItems();
+    if (historyItemFilter.value === itemId) {
+      await loadMovementsForItem(itemId);
+    }
   } catch (err) {
-    spFeedback.textContent = `Error: ${err.message}`;
+    smFeedback.textContent = `Error: ${err.message}`;
   }
 });
 
@@ -209,7 +413,7 @@ expenseForm.addEventListener("submit", async (e) => {
     expDateInput.value = getLocalDateString(new Date());
     expFeedback.textContent = "Saved!";
     updatePreviews();
-    await loadLists();
+    await loadExpenses();
   } catch (err) {
     expFeedback.textContent = `Error: ${err.message}`;
   }
@@ -218,11 +422,17 @@ expenseForm.addEventListener("submit", async (e) => {
 requireRoleGuard("stock.html", async (profile) => {
   currentUser = profile;
   shopSettings = await loadShopSettings();
-  headerSub.textContent = `${profile.name} · Rate: ${formatKHR(shopSettings.exchangeRateKHR)} / $1`;
-  const today = getLocalDateString(new Date());
-  spDateInput.value = today;
-  expDateInput.value = today;
-  await Promise.all([loadProducts(), loadLists()]);
+  const isMgr = ["admin", "manager"].includes(profile.role);
+  document.querySelectorAll(".manager-only").forEach((el) => {
+    el.classList.toggle("hidden", !isMgr);
+  });
+  headerSub.textContent = isMgr
+    ? `${profile.name} · Rate: ${formatKHR(shopSettings.exchangeRateKHR)} / $1`
+    : `${profile.name} · Read-Only Stock View`;
+
+  expDateInput.value = getLocalDateString(new Date());
+  updateMovementTypeUI();
+  await Promise.all([loadStockItems(), loadExpenses()]);
   loadingSection.classList.add("hidden");
   mainSection.classList.remove("hidden");
 });

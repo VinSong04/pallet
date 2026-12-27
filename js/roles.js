@@ -36,7 +36,7 @@ export const ROLE_CONFIG = {
   },
   staff: {
     home: "attendance.html",
-    pages: ["attendance.html", "sell.html", "day-close.html", "payslip.html"],
+    pages: ["attendance.html", "sell.html", "stock.html", "payslip.html"],
   },
 };
 

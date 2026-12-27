@@ -21,7 +21,7 @@
       <img src="./icons/cafe-pallet-logo.jpg" alt="Cafe Pallet" width="56" height="36" class="brand-logo-img" />
       <div>
         <h1 class="brand-title">Stock &amp; Expenses</h1>
-        <p class="brand-sub" id="headerSub">Dual-Currency Purchases &amp; Costs</p>
+        <p class="brand-sub" id="headerSub">Inventory, Movements &amp; Costs</p>
       </div>
     </div>
     <div class="header-actions"></div>
@@ -34,47 +34,158 @@
     </section>
 
     <section id="mainSection" class="hidden">
-      <!-- Stock Purchase (Stock IN) -->
+      <!-- Stock KPIs -->
+      <div class="kpi-grid" style="margin-bottom: 16px;">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>Stock Items</span></div>
+          <div class="kpi-value" id="kpiTotalItems">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>Low / Out Alerts</span></div>
+          <div class="kpi-value" id="kpiLowOutCount">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>Total Stock Value</span></div>
+          <div class="kpi-value" id="kpiStockValueUsd">$0.00</div>
+        </div>
+      </div>
+
+      <!-- Inventory Table -->
       <div class="card">
-        <div class="card-title"><span>Stock Purchase (Stock IN) / ទិញស្តុកចូល</span></div>
-        <form id="stockPurchaseForm">
-          <div class="form-grid form-grid-2">
+        <div class="card-title">
+          <span>Inventory / ស្តុកទំនិញ</span>
+          <button type="button" id="toggleNewItemBtn" class="btn btn-primary btn-sm manager-only hidden">+ New Stock Item</button>
+        </div>
+
+        <form id="newStockItemForm" class="manager-only hidden" style="margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+          <div class="form-grid form-grid-3">
             <div class="form-group">
-              <label for="spProductSelect">Product</label>
-              <select id="spProductSelect" class="form-control" required></select>
+              <label for="siNameInput">Item Name</label>
+              <input id="siNameInput" class="form-control" type="text" required placeholder="Whole Milk" />
             </div>
             <div class="form-group">
-              <label for="spDateInput">Date</label>
-              <input id="spDateInput" class="form-control" type="date" required />
+              <label for="siUnitInput">Unit</label>
+              <input id="siUnitInput" class="form-control" type="text" required placeholder="ml / g / pcs" />
             </div>
             <div class="form-group">
-              <label for="spQtyInput">Quantity Added</label>
-              <input id="spQtyInput" class="form-control" type="number" min="1" step="1" value="1" required />
+              <label for="siMinQtyInput">Low-Stock Threshold</label>
+              <input id="siMinQtyInput" class="form-control" type="number" min="0" step="any" value="10" required />
             </div>
             <div class="form-group">
-              <label for="spAmountInput">Total Cost Amount</label>
+              <label for="siQtyInput">Initial Qty</label>
+              <input id="siQtyInput" class="form-control" type="number" step="any" value="0" required />
+            </div>
+            <div class="form-group">
+              <label for="siCostInput">Unit Cost</label>
               <div style="display: flex; gap: 6px;">
-                <input id="spAmountInput" class="form-control" type="number" min="0.01" step="any" required />
-                <select id="spCurrencySelect" class="form-control" style="max-width: 90px;">
+                <input id="siCostInput" class="form-control" type="number" min="0" step="any" value="0" />
+                <select id="siCostCurrSelect" class="form-control" style="max-width: 85px;">
                   <option value="USD">USD</option>
                   <option value="KHR">KHR</option>
                 </select>
               </div>
-              <small id="spUsdPreview" class="text-muted"></small>
+            </div>
+            <div class="form-group" style="display: flex; align-items: flex-end;">
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Save Item</button>
             </div>
           </div>
-          <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer;">
-            <input id="spUpdateCostChk" type="checkbox" checked /> Update product unit cost (USD) from this purchase
-          </label>
+          <div id="siFeedback" class="text-muted" style="margin-top: 6px;"></div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Min</th>
+                <th>Status</th>
+                <th>Unit Cost (USD)</th>
+                <th>Value (USD)</th>
+                <th>History</th>
+              </tr>
+            </thead>
+            <tbody id="stockItemsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Suggested Reorder List -->
+      <div class="card">
+        <div class="card-title"><span>Suggested Reorder List / បញ្ជីត្រូវទិញបន្ថែម</span></div>
+        <div id="reorderListContainer" class="text-muted">All stock levels OK.</div>
+      </div>
+
+      <!-- Stock Movement Actions (Admin / Manager Only) -->
+      <div class="card manager-only hidden">
+        <div class="card-title"><span>Stock Movement (IN / Waste / Count Adjust)</span></div>
+        <form id="stockMovementForm">
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="smItemSelect">Stock Item</label>
+              <select id="smItemSelect" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label for="smTypeSelect">Movement Type</label>
+              <select id="smTypeSelect" class="form-control">
+                <option value="in_purchase">Stock IN (Purchase)</option>
+                <option value="out_waste">Waste / Spoilage (OUT)</option>
+                <option value="adjust">Stock Count / Adjust (Set Qty)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="smQtyInput" id="smQtyLabel">Quantity</label>
+              <input id="smQtyInput" class="form-control" type="number" step="any" required />
+            </div>
+            <div class="form-group" id="smCostGroup">
+              <label for="smAmountInput">Purchase Cost Amount</label>
+              <div style="display: flex; gap: 6px;">
+                <input id="smAmountInput" class="form-control" type="number" min="0.01" step="any" />
+                <select id="smCurrencySelect" class="form-control" style="max-width: 90px;">
+                  <option value="USD">USD</option>
+                  <option value="KHR">KHR</option>
+                </select>
+              </div>
+              <small id="smUsdPreview" class="text-muted"></small>
+            </div>
+            <div class="form-group hidden" id="smReasonGroup">
+              <label for="smReasonInput">Reason (Required)</label>
+              <input id="smReasonInput" class="form-control" type="text" placeholder="Spoiled, spilled, physical count..." />
+            </div>
+          </div>
           <div class="row-between" style="margin-top: 12px;">
-            <button type="submit" class="btn btn-primary">Record Stock Purchase</button>
-            <span id="spFeedback" class="text-muted"></span>
+            <button type="submit" class="btn btn-primary">Record Movement</button>
+            <span id="smFeedback" class="text-muted"></span>
           </div>
         </form>
       </div>
 
-      <!-- Shop Expense -->
+      <!-- Movement History Per Item -->
       <div class="card">
+        <div class="card-title">
+          <span>Movement History (Latest 50)</span>
+          <select id="historyItemFilter" class="form-control" style="max-width: 220px;">
+            <option value="">Select item to view...</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Delta</th>
+                <th>New Qty</th>
+                <th>Reason / Ref</th>
+              </tr>
+            </thead>
+            <tbody id="movementsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Shop Expenses (Admin / Manager Only) -->
+      <div class="card manager-only hidden">
         <div class="card-title"><span>Record Expense / កត់ត្រាចំណាយ</span></div>
         <form id="expenseForm">
           <div class="form-grid form-grid-2">
@@ -109,28 +220,8 @@
         </form>
       </div>
 
-      <!-- Recent Stock Purchases & Expenses -->
-      <div class="card">
-        <div class="card-title"><span>Recent Stock Purchases</span></div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Product</th>
-                <th>Qty</th>
-                <th>Original Amount</th>
-                <th>Rate</th>
-                <th>Amount (USD)</th>
-              </tr>
-            </thead>
-            <tbody id="stockPurchasesBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title"><span>Recent Expenses</span></div>
+      <div class="card manager-only hidden">
+        <div class="card-title"><span>Recent Expenses (Latest 50)</span></div>
         <div class="table-wrap">
           <table>
             <thead>

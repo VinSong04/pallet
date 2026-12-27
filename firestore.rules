@@ -174,20 +174,25 @@ service cloud.firestore {
     }
 
     // Menu products: all active staff can read; admin/manager write prices & details;
-    // staff may only decrement stockQty during POS sale.
+    // staff may only toggle soldOut or decrement stockQty during POS sale/undo.
     match /products/{productId} {
       allow read: if isStaffOrAbove();
       allow create, delete: if isAdminOrManager();
       allow update: if isAdminOrManager()
         || (isStaffOrAbove()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQty'])
-          && request.resource.data.stockQty is number
-          && request.resource.data.stockQty >= 0);
+          && (
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['soldOut'])
+              && request.resource.data.soldOut is bool)
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQty'])
+              && request.resource.data.stockQty is number)
+          ));
     }
 
-    // Sales: immutable except admin/manager void; totalUSD, totalKHR, exchangeRate > 0 on create.
+    // Sales: staff read own sales; admin/manager read all.
+    // Immutable except admin/manager void OR staff 10-minute self-undo.
     match /sales/{saleId} {
-      allow read: if isStaffOrAbove();
+      allow read: if isAdminOrManager()
+        || (isStaffOrAbove() && resource.data.cashierUid == request.auth.uid);
       allow create: if isStaffOrAbove()
         && request.resource.data.cashierUid == request.auth.uid
         && request.resource.data.createdAt == request.time
@@ -198,8 +203,7 @@ service cloud.firestore {
         && request.resource.data.totalKHR > 0
         && request.resource.data.exchangeRate is number
         && request.resource.data.exchangeRate > 0;
-      allow update: if isAdminOrManager()
-        && resource.data.status == 'completed'
+      allow update: if resource.data.status == 'completed'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'voidReason', 'voidedByUid', 'voidedAt'
         ])
@@ -207,7 +211,13 @@ service cloud.firestore {
         && request.resource.data.voidReason is string
         && request.resource.data.voidReason.size() > 0
         && request.resource.data.voidedByUid == request.auth.uid
-        && request.resource.data.voidedAt == request.time;
+        && request.resource.data.voidedAt == request.time
+        && (
+          isAdminOrManager()
+          || (isStaffOrAbove()
+            && resource.data.cashierUid == request.auth.uid
+            && request.time <= resource.data.createdAt + duration.value(10, 'm'))
+        );
       allow delete: if false;
     }
 
@@ -218,10 +228,10 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Day close cash reconciliation (USD & KHR)
+    // Day close cash reconciliation (USD & KHR) - admin/manager only
     match /dayClose/{dateId} {
-      allow read: if isStaffOrAbove();
-      allow create, update: if isStaffOrAbove()
+      allow read: if isAdminOrManager();
+      allow create, update: if isAdminOrManager()
         && request.resource.data.closedByUid == request.auth.uid
         && request.resource.data.closedAt == request.time
         && request.resource.data.countedUSD is number
@@ -229,6 +239,27 @@ service cloud.firestore {
         && request.resource.data.countedKHR is number
         && request.resource.data.countedKHR >= 0;
       allow delete: if false;
+    }
+
+    // Stock items (ingredients/inventory): staff read-only; admin/manager manage;
+    // staff POS sales/undo may adjust qty only.
+    match /stockItems/{itemId} {
+      allow read: if isStaffOrAbove();
+      allow create, delete: if isAdminOrManager();
+      allow update: if isAdminOrManager()
+        || (isStaffOrAbove()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['qty'])
+          && request.resource.data.qty is number);
+    }
+
+    // Append-only stock movements ledger (in_purchase, out_waste, adjust, out_sale, in_void)
+    match /stockMovements/{moveId} {
+      allow read: if isStaffOrAbove();
+      allow create: if (isAdminOrManager()
+          || (isStaffOrAbove() && request.resource.data.type in ['out_sale', 'in_void']))
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     // Stock purchases & shop expenses (admin/manager create & read; admin update/delete)

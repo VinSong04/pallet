@@ -255,9 +255,15 @@ try {
     })
   );
   await assertFails(setDoc(doc(staff1Db, "products", "latte1"), { priceUSD: 0.01 }));
+  await assertSucceeds(updateDoc(doc(staff1Db, "products", "latte1"), { soldOut: true }));
   await assertSucceeds(updateDoc(doc(staff1Db, "products", "latte1"), { stockQty: 9 }));
 
-  // 13. Sales: validate totalUSD, totalKHR, exchangeRate > 0; immutable except admin/manager void
+  // 13. Sales: staff read own only; validate totalUSD, totalKHR, exchangeRate > 0;
+  // immutable except admin/manager void OR staff 10-min self-undo
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(unauthDb, "settings", "shop")));
+  await assertFails(getDoc(doc(unauthDb, "sales", "sale1")));
+
   await assertFails(
     setDoc(doc(staff1Db, "sales", "saleBad"), {
       cashierUid: "staff1",
@@ -278,17 +284,28 @@ try {
       exchangeRate: 4100,
     })
   );
+  await assertSucceeds(
+    setDoc(doc(managerDb, "sales", "saleMgr"), {
+      cashierUid: "manager1",
+      createdAt: serverTimestamp(),
+      status: "completed",
+      totalUSD: 3.0,
+      totalKHR: 12000,
+      exchangeRate: 4100,
+    })
+  );
+  await assertFails(getDoc(doc(staff1Db, "sales", "saleMgr"))); // staff cannot read others' sales
   await assertFails(updateDoc(doc(staff1Db, "sales", "sale1"), { totalUSD: 1.0 }));
-  await assertFails(
+  await assertSucceeds(
     updateDoc(doc(staff1Db, "sales", "sale1"), {
       status: "voided",
-      voidReason: "Test",
+      voidReason: "Staff 10-min self undo",
       voidedByUid: "staff1",
       voidedAt: serverTimestamp(),
     })
   );
   await assertSucceeds(
-    updateDoc(doc(managerDb, "sales", "sale1"), {
+    updateDoc(doc(managerDb, "sales", "saleMgr"), {
       status: "voided",
       voidReason: "Customer cancelled",
       voidedByUid: "manager1",
@@ -296,7 +313,59 @@ try {
     })
   );
 
-  // 14. Expenses & Stock Purchases: staff denied; manager/admin allowed with valid positive amounts
+  // 14. Day Close: staff denied; manager/admin allowed
+  await assertFails(
+    setDoc(doc(staff1Db, "dayClose", "2026-12-27"), {
+      closedByUid: "staff1",
+      closedAt: serverTimestamp(),
+      countedUSD: 50,
+      countedKHR: 100000,
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(managerDb, "dayClose", "2026-12-27"), {
+      closedByUid: "manager1",
+      closedAt: serverTimestamp(),
+      countedUSD: 50,
+      countedKHR: 100000,
+    })
+  );
+
+  // 15. StockItems & StockMovements: staff read-only on item details, can write out_sale/in_void
+  await assertSucceeds(
+    setDoc(doc(managerDb, "stockItems", "milk1"), {
+      name: "Whole Milk",
+      unit: "ml",
+      qty: 1000,
+      minQty: 200,
+      costUSD: 0.002,
+    })
+  );
+  await assertSucceeds(getDoc(doc(staff1Db, "stockItems", "milk1")));
+  await assertFails(updateDoc(doc(staff1Db, "stockItems", "milk1"), { name: "Hacked" }));
+  await assertSucceeds(updateDoc(doc(staff1Db, "stockItems", "milk1"), { qty: -50 })); // negative allowed
+
+  await assertFails(
+    setDoc(doc(staff1Db, "stockMovements", "movBad"), {
+      stockItemId: "milk1",
+      type: "adjust",
+      delta: 100,
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(staff1Db, "stockMovements", "movSale"), {
+      stockItemId: "milk1",
+      type: "out_sale",
+      delta: -200,
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+    })
+  );
+  await assertFails(updateDoc(doc(adminDb, "stockMovements", "movSale"), { delta: 0 }));
+
+  // 16. Expenses & Stock Purchases: staff denied; manager/admin allowed with valid positive amounts
   await assertFails(
     setDoc(doc(staff1Db, "expenses", "exp1"), {
       createdByUid: "staff1",

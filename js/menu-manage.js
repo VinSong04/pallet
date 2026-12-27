@@ -52,6 +52,8 @@ const costUsdPreview = document.getElementById("costUsdPreview");
 const prodStockInput = document.getElementById("prodStockInput");
 const prodTrackStockChk = document.getElementById("prodTrackStockChk");
 const prodActiveChk = document.getElementById("prodActiveChk");
+const addRecipeRowBtn = document.getElementById("addRecipeRowBtn");
+const recipeRowsContainer = document.getElementById("recipeRowsContainer");
 const productFeedback = document.getElementById("productFeedback");
 
 // Table & CSV Elements
@@ -64,6 +66,7 @@ const csvImportFeedback = document.getElementById("csvImportFeedback");
 let currentUser = null;
 let shopSettings = { ...DEFAULT_SHOP_SETTINGS };
 let products = [];
+let stockItems = [];
 let khrManuallyOverridden = false;
 
 function formatUpdatedAt(ts) {
@@ -136,6 +139,45 @@ clearKhrOverrideBtn.addEventListener("click", () => {
 prodCostInput.addEventListener("input", updateCostPreview);
 prodCostCurrSelect.addEventListener("change", updateCostPreview);
 
+function addRecipeRow(entry = { stockItemId: "", qty: 1 }) {
+  const row = document.createElement("div");
+  row.className = "recipe-row";
+  row.style.cssText = "display: flex; gap: 8px; align-items: center;";
+  const opts = stockItems
+    .map((s) => `<option value="${s.id}" ${s.id === entry.stockItemId ? "selected" : ""}>${s.name} (${s.unit || ""})</option>`)
+    .join("");
+  row.innerHTML = `
+    <select class="form-control recipe-item-select" style="flex: 2;">
+      <option value="">Select stock item...</option>
+      ${opts}
+    </select>
+    <input class="form-control recipe-qty-input" type="number" step="any" min="0.01" value="${entry.qty ?? 1}" style="flex: 1; max-width: 110px;" placeholder="Qty" />
+    <button type="button" class="btn btn-danger btn-sm remove-recipe-btn">✕</button>
+  `;
+  row.querySelector(".remove-recipe-btn").addEventListener("click", () => row.remove());
+  recipeRowsContainer.appendChild(row);
+}
+
+addRecipeRowBtn.addEventListener("click", () => addRecipeRow());
+
+function readRecipeFromForm() {
+  const rows = recipeRowsContainer.querySelectorAll(".recipe-row");
+  const recipe = [];
+  rows.forEach((row) => {
+    const stockItemId = row.querySelector(".recipe-item-select").value;
+    const qty = Number(row.querySelector(".recipe-qty-input").value) || 0;
+    if (!stockItemId || qty <= 0) return;
+    const item = stockItems.find((s) => s.id === stockItemId);
+    recipe.push({
+      stockItemId,
+      name: item?.name || "",
+      unit: item?.unit || "",
+      qty,
+    });
+  });
+  return recipe;
+}
+
 function resetProductForm() {
   editProductId.value = "";
   productFormTitle.textContent = "Add Product / បន្ថែមមុខទំនិញ";
@@ -144,6 +186,7 @@ function resetProductForm() {
   prodActiveChk.checked = true;
   prodCostCurrSelect.value = "USD";
   khrManuallyOverridden = false;
+  recipeRowsContainer.innerHTML = "";
   updateOverrideUI();
   updateCostPreview();
 }
@@ -165,6 +208,8 @@ function startEditProduct(p) {
   prodStockInput.value = p.stockQty ?? 0;
   prodTrackStockChk.checked = Boolean(p.trackStock);
   prodActiveChk.checked = p.active !== false;
+  recipeRowsContainer.innerHTML = "";
+  (p.recipe || []).forEach((r) => addRecipeRow(r));
   updateOverrideUI();
   updateCostPreview();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -283,6 +328,7 @@ productForm.addEventListener("submit", async (e) => {
       costUSD,
       stockQty: Math.max(0, Math.floor(Number(prodStockInput.value) || 0)),
       trackStock: prodTrackStockChk.checked,
+      recipe: readRecipeFromForm(),
       active: prodActiveChk.checked,
       updatedAt: serverTimestamp(),
     };
@@ -394,6 +440,8 @@ requireRoleGuard("menu-manage.html", async (profile) => {
   headerSub.textContent = `${profile.name} (${profile.role})`;
   shopSettings = await loadShopSettings();
   populateShopSettingsUI();
+  const siSnap = await getDocs(collection(db, "stockItems"));
+  stockItems = siSnap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   await loadProducts();
   loadingSection.classList.add("hidden");
   mainSection.classList.remove("hidden");

@@ -15,6 +15,40 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/styles.css?v=24" />
   <style>
+    .today-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      margin-bottom: 14px;
+    }
+    .cat-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .cat-tab {
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .cat-tab.active {
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: var(--accent);
+    }
     .pos-layout {
       display: grid;
       grid-template-columns: 1fr;
@@ -28,10 +62,11 @@
     }
     .product-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
       gap: 10px;
     }
     .product-tile {
+      min-height: 76px;
       background: var(--surface-raised);
       border: 1px solid var(--border);
       border-radius: var(--radius-control);
@@ -49,6 +84,10 @@
     }
     .product-tile:active {
       transform: scale(0.98);
+    }
+    .product-tile.sold-out {
+      opacity: 0.42;
+      border-style: dashed;
     }
     .product-tile-name {
       font-weight: 600;
@@ -77,6 +116,14 @@
       align-items: center;
       gap: 6px;
     }
+    .qty-controls button,
+    .quick-btns button,
+    #openPayModalBtn,
+    #completeCashSaleBtn,
+    #completeKhqrSaleBtn {
+      min-height: 48px;
+      min-width: 48px;
+    }
     .quick-btns {
       display: flex;
       flex-wrap: wrap;
@@ -88,6 +135,9 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-bottom: 12px;
+    }
+    .pay-tabs button {
+      min-height: 48px;
     }
     .progress-track {
       width: 100%;
@@ -123,15 +173,33 @@
     </section>
 
     <section id="mainSection" class="hidden">
+      <!-- Today Strip + Offline / Pending Sync + Low-Stock Alert -->
+      <div class="today-strip">
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center;">
+          <div>
+            <span class="text-muted" style="font-size: 12px;">Today:</span>
+            <strong id="todayTotalText">$0.00 · 0៛</strong>
+            <span class="text-muted" id="todayOrdersText">(0 orders)</span>
+          </div>
+          <div class="text-muted" style="font-size: 12px;" id="todayTop3Text">Top: —</div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <a href="./stock.html" id="lowStockBadge" class="badge badge-warning hidden" style="text-decoration: none;">Low Stock: 0</a>
+          <span id="syncStatusBadge" class="badge badge-success">Online</span>
+          <span id="pendingSyncBadge" class="badge badge-info hidden">Pending: 0</span>
+        </div>
+      </div>
+
       <div class="pos-layout">
         <!-- Left: Menu Products -->
         <div class="card">
           <div class="row-between" style="gap: 8px; margin-bottom: 10px; flex-wrap: wrap;">
-            <input id="productSearchInput" class="form-control" type="search" placeholder="Search menu..." style="flex: 1; min-width: 160px;" />
-            <select id="categoryFilterSelect" class="form-control" style="max-width: 160px;">
-              <option value="">All Categories</option>
-            </select>
+            <input id="productSearchInput" class="form-control" type="search" placeholder="Search menu..." style="flex: 1; min-width: 160px; min-height: 48px;" />
+            <button type="button" id="toggleSoldOutModeBtn" class="btn btn-secondary" style="min-height: 48px;">
+              Sold-Out Mode: OFF
+            </button>
           </div>
+          <div id="categoryTabs" class="cat-tabs"></div>
           <div id="productGrid" class="product-grid"></div>
         </div>
 
@@ -139,7 +207,7 @@
         <div class="card">
           <div class="card-title">
             <span>Cart / កន្ត្រក</span>
-            <button type="button" id="clearCartBtn" class="btn btn-ghost btn-sm">Clear</button>
+            <button type="button" id="clearCartBtn" class="btn btn-ghost btn-sm" style="min-height: 48px;">Clear</button>
           </div>
           <div id="cartItemsContainer">
             <p class="text-muted">Tap a product to add it to the cart.</p>
@@ -198,8 +266,8 @@
       <!-- Today's Recent Sales -->
       <div class="card" style="margin-top: 16px;">
         <div class="card-title">
-          <span>Today's Sales / ការលក់ថ្ងៃនេះ</span>
-          <button type="button" id="refreshSalesBtn" class="btn btn-ghost btn-sm">Refresh</button>
+          <span>Today's Sales / ការលក់ថ្ងៃនេះ (Latest 50)</span>
+          <button type="button" id="refreshSalesBtn" class="btn btn-ghost btn-sm" style="min-height: 48px;">Refresh</button>
         </div>
         <div class="table-wrap">
           <table>
@@ -226,7 +294,7 @@
     <div class="modal-card" style="max-width: 500px;">
       <div class="card-title">
         <span>Payment / ការទូទាត់</span>
-        <button type="button" id="closePayModalBtn" class="btn btn-ghost btn-sm">✕</button>
+        <button type="button" id="closePayModalBtn" class="btn btn-ghost btn-sm" style="min-height: 48px; min-width: 48px;">✕</button>
       </div>
 
       <div style="padding: 10px; background: var(--surface-raised); border-radius: var(--radius-control); margin-bottom: 12px;">

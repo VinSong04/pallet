@@ -143,6 +143,15 @@
             </div>
           </div>
 
+          <!-- Recipe Editor (Ingredients deducted on sale) -->
+          <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);">
+            <div class="row-between" style="margin-bottom: 8px;">
+              <label style="margin: 0; font-weight: 600;">Recipe Ingredients (auto-deducted per unit sold)</label>
+              <button type="button" id="addRecipeRowBtn" class="btn btn-secondary btn-sm">+ Add Ingredient</button>
+            </div>
+            <div id="recipeRowsContainer" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          </div>
+
           <div class="row-between" style="margin-top: 12px;">
             <button type="submit" class="btn btn-primary" id="saveProductBtn">Save Product</button>
             <span id="productFeedback" class="text-muted"></span>

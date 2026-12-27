@@ -8,6 +8,7 @@ import {
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
 import { getLocalDateString } from "./deduction.js";
+import { logAudit } from "./audit.js";
 import {
   DEFAULT_SHOP_SETTINGS,
   roundUSD,
@@ -156,6 +157,16 @@ dayCloseForm.addEventListener("submit", async (e) => {
       closedByName: currentUser.name,
       closedAt: serverTimestamp(),
     });
+
+    if (currentUser.role === "admin") {
+      await logAudit({
+        actorUid: currentUser.uid,
+        actorName: currentUser.name,
+        action: "DAY_CLOSE",
+        targetId: dateStr,
+        details: { diffUSD: diff.diffUSD, diffKHR: diff.diffKHR, combinedDiffUSD: diff.combinedDiffUSD },
+      });
+    }
 
     closeFeedback.textContent = "Day Close saved!";
   } catch (err) {

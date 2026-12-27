@@ -167,5 +167,7 @@ If you upgrade from the free Spark plan to the **Blaze (pay-as-you-go)** plan, y
   - Every sale line in `sales/{id}` snapshots `unitPriceUSD`, `unitPriceKHR`, and `costSnapshotUSD`, and the sale snapshots `exchangeRate`. Changing the shop exchange rate or menu prices later **never alters historical sales or reports**.
   - Stock purchases (`stockPurchases`) and expenses (`expenses`) store the original `amount`, `currency`, `exchangeRate` snapshot, and computed `amountUSD` so monthly profit stays in USD while preserving the original currency.
 - **Mixed Cash & Day Close**:
-  - `sell.html` supports mixed USD + KHR cash payments (`paidFraction = receivedUSD/totalUSD + receivedKHR/totalKHR >= 1`) and selectable change currency.
-  - `day-close.html` tracks expected and counted cash separately in USD and KHR (`dayClose/{YYYY-MM-DD}`), prefilling opening floats from the previous day's counted cash.
+  - `sell.html` supports mixed USD + KHR cash payments (`paidFraction = receivedUSD/totalUSD + receivedKHR/totalKHR >= 1`), selectable change currency, category tabs, sold-out toggles, idempotent sale IDs, offline multi-tab persistence (`persistentLocalCache`), staff 10-minute self-undo, and automatic recipe-based `stockItems` / `stockMovements` (`out_sale` / `in_void`) updates.
+  - `day-close.html` (admin/manager only) tracks expected and counted cash separately in USD and KHR (`dayClose/{YYYY-MM-DD}`), prefilling opening floats from the previous day's counted cash, and flags non-zero differences in `reports.html`.
+- **Firestore Indexes (`firestore.indexes.json`)**:
+  - Composite indexes for `sales` (`date ASC, createdAt DESC` and `cashierUid ASC, date ASC, createdAt DESC`), `stockMovements` (`stockItemId ASC, createdAt DESC`), `stockPurchases` (`date DESC, createdAt DESC`), and `expenses` (`date DESC, createdAt DESC`). Deploy with `firebase deploy --only firestore:indexes`.

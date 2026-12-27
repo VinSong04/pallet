@@ -6,9 +6,11 @@ import {
   khrToUsd,
   resolveProductPrices,
   buildSaleLineSnapshot,
+  computeLineTotals,
   computeCartTotals,
   computeCashPayment,
   computeDayCloseDiff,
+  computeStockStatus,
   formatUSD,
   formatKHR,
   formatBoth,
@@ -174,6 +176,18 @@ export function runMoneyTests() {
     assert.equal(formatBoth(2.5, 10000, "both"), "$2.50 · 10,000៛");
     assert.equal(formatBoth(2.5, 10000, "usd"), "$2.50");
     assert.equal(formatBoth(2.5, 10000, "khr"), "10,000៛");
+  });
+
+  // 9. Line totals & stock status helpers
+  test("Computes line totals and stock status (OK/Low/Out/Negative)", () => {
+    const lt = computeLineTotals(1.25, 5000, 3);
+    assert.equal(lt.lineTotalUSD, 3.75);
+    assert.equal(lt.lineTotalKHR, 15000);
+
+    assert.equal(computeStockStatus(20, 10).status, "ok");
+    assert.equal(computeStockStatus(10, 10).status, "low");
+    assert.equal(computeStockStatus(0, 10).status, "out");
+    assert.equal(computeStockStatus(-5, 10).isNegative, true);
   });
 
   return results;

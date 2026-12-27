@@ -37,6 +37,8 @@ const BACKUP_COLLECTIONS = [
   "sales",
   "dailySummary",
   "dayClose",
+  "stockItems",
+  "stockMovements",
   "stockPurchases",
   "expenses",
 ];

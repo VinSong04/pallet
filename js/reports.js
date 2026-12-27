@@ -1,8 +1,11 @@
 import {
   db,
+  doc,
+  getDoc,
   collection,
   query,
   where,
+  limit,
   getDocs,
   loadShopSettings,
 } from "./firebase-config.js";
@@ -11,9 +14,7 @@ import { getLocalDateString, getLocalMonthString } from "./deduction.js";
 import {
   DEFAULT_SHOP_SETTINGS,
   roundUSD,
-  usdToKhr,
   formatUSD,
-  formatKHR,
   formatBoth,
 } from "./money.js";
 
@@ -21,186 +22,377 @@ const loadingSection = document.getElementById("loadingSection");
 const mainSection = document.getElementById("mainSection");
 const headerSub = document.getElementById("headerSub");
 
-const reportStartDate = document.getElementById("reportStartDate");
-const reportEndDate = document.getElementById("reportEndDate");
-const applyReportFilterBtn = document.getElementById("applyReportFilterBtn");
+const reportModeSelect = document.getElementById("reportModeSelect");
+const dayPickerGroup = document.getElementById("dayPickerGroup");
+const reportDayInput = document.getElementById("reportDayInput");
+const monthPickerGroup = document.getElementById("monthPickerGroup");
+const reportMonthInput = document.getElementById("reportMonthInput");
+const loadReportBtn = document.getElementById("loadReportBtn");
 const exportSummaryCsvBtn = document.getElementById("exportSummaryCsvBtn");
 const exportSalesCsvBtn = document.getElementById("exportSalesCsvBtn");
+const printReportBtn = document.getElementById("printReportBtn");
 
+const dayCloseDiffAlert = document.getElementById("dayCloseDiffAlert");
 const kpiTotalRev = document.getElementById("kpiTotalRev");
-const kpiCashRev = document.getElementById("kpiCashRev");
-const kpiKhqrRev = document.getElementById("kpiKhqrRev");
-const kpiSaleCount = document.getElementById("kpiSaleCount");
-const kpiExpenses = document.getElementById("kpiExpenses");
-const kpiStockPurchases = document.getElementById("kpiStockPurchases");
-const kpiNetProfitUsd = document.getElementById("kpiNetProfitUsd");
+const kpiComparisonText = document.getElementById("kpiComparisonText");
+const kpiOrdersAvg = document.getElementById("kpiOrdersAvg");
+const kpiItemsSoldText = document.getElementById("kpiItemsSoldText");
+const kpiPaymentSplit = document.getElementById("kpiPaymentSplit");
+const kpiProfitVoids = document.getElementById("kpiProfitVoids");
+const kpiExpensesSub = document.getElementById("kpiExpensesSub");
 
+const chartTitle = document.getElementById("chartTitle");
 const chartUsdBtn = document.getElementById("chartUsdBtn");
 const chartKhrBtn = document.getElementById("chartKhrBtn");
 const revenueChartContainer = document.getElementById("revenueChartContainer");
-const dailySummaryBody = document.getElementById("dailySummaryBody");
+
+const monthlyInsightsCard = document.getElementById("monthlyInsightsCard");
+const bestDayText = document.getElementById("bestDayText");
+const weekdayPatternBody = document.getElementById("weekdayPatternBody");
+const categoryBreakdownBody = document.getElementById("categoryBreakdownBody");
 const productBreakdownBody = document.getElementById("productBreakdownBody");
+const topSlowCard = document.getElementById("topSlowCard");
+const top10List = document.getElementById("top10List");
+const slowestList = document.getElementById("slowestList");
 
 let shopSettings = { ...DEFAULT_SHOP_SETTINGS };
-let dailySummaries = [];
-let periodSales = [];
+let currentSummaries = [];
+let currentChartEntries = [];
 let chartCurrency = "USD";
 
 function fmt(usd, khr) {
   return formatBoth(usd, khr, shopSettings.displayMode || "both");
 }
 
+function shiftDateStr(dateStr, deltaDays) {
+  const d = new Date(`${dateStr}T00:00:00`);
+  d.setDate(d.getDate() + deltaDays);
+  return getLocalDateString(d);
+}
+
+function prevMonthStr(monthStr) {
+  const [y, m] = monthStr.split("-").map(Number);
+  const d = new Date(y, m - 2, 1);
+  return getLocalMonthString(d);
+}
+
 function renderChart() {
   chartUsdBtn.className = chartCurrency === "USD" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
   chartKhrBtn.className = chartCurrency === "KHR" ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm";
 
-  if (dailySummaries.length === 0) {
-    revenueChartContainer.innerHTML = `<p class="text-muted">No daily data for selected range.</p>`;
+  if (currentChartEntries.length === 0) {
+    revenueChartContainer.innerHTML = `<p class="text-muted">No chart data available.</p>`;
     return;
   }
 
-  const values = dailySummaries.map((d) =>
-    chartCurrency === "USD" ? roundUSD(d.totalUSD || 0) : Math.round(d.totalKHR || 0)
+  const values = currentChartEntries.map((e) =>
+    chartCurrency === "USD" ? roundUSD(e.usd || 0) : Math.round(e.khr || 0)
   );
   const maxVal = Math.max(1, ...values);
-  const barW = 42;
-  const gap = 14;
+  const barW = 38;
+  const gap = 12;
   const chartH = 150;
-  const width = Math.max(320, dailySummaries.length * (barW + gap) + 20);
+  const width = Math.max(320, currentChartEntries.length * (barW + gap) + 20);
 
-  const bars = dailySummaries
-    .map((d, idx) => {
+  const bars = currentChartEntries
+    .map((e, idx) => {
       const val = values[idx];
       const h = Math.max(2, Math.round((val / maxVal) * (chartH - 30)));
       const x = 12 + idx * (barW + gap);
       const y = chartH - h - 22;
-      const label = (d.date || "").slice(5);
       const valLabel = chartCurrency === "USD" ? `$${val.toFixed(0)}` : `${Math.round(val / 1000)}k`;
       return `
         <g>
           <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="4" fill="var(--accent)" />
           <text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" fill="var(--text)" font-size="10">${valLabel}</text>
-          <text x="${x + barW / 2}" y="${chartH - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${label}</text>
+          <text x="${x + barW / 2}" y="${chartH - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${e.label}</text>
         </g>
       `;
     })
     .join("");
 
   revenueChartContainer.innerHTML = `
-    <svg width="${width}" height="${chartH}" viewBox="0 0 ${width} ${chartH}" role="img" aria-label="Daily revenue chart">
+    <svg width="${width}" height="${chartH}" viewBox="0 0 ${width} ${chartH}" role="img" aria-label="Revenue chart">
       ${bars}
     </svg>
   `;
 }
 
-async function loadReports() {
-  const start = reportStartDate.value;
-  const end = reportEndDate.value;
+function renderBreakdowns(summaries) {
+  let totalQty = 0;
+  const prodMap = new Map();
+  const catMap = new Map();
 
-  const [sumSnap, salesSnap, expSnap, spSnap] = await Promise.all([
-    getDocs(query(collection(db, "dailySummary"), where("date", ">=", start), where("date", "<=", end))),
-    getDocs(query(collection(db, "sales"), where("date", ">=", start), where("date", "<=", end))),
-    getDocs(query(collection(db, "expenses"), where("date", ">=", start), where("date", "<=", end))),
-    getDocs(query(collection(db, "stockPurchases"), where("date", ">=", start), where("date", "<=", end))),
+  for (const s of summaries) {
+    for (const [pid, info] of Object.entries(s.products || {})) {
+      const q = Number(info.qty) || 0;
+      if (q <= 0) continue;
+      totalQty += q;
+      const cur = prodMap.get(pid) || { name: info.name || pid, qty: 0, usd: 0, khr: 0 };
+      cur.qty += q;
+      cur.usd += Number(info.revenueUSD) || 0;
+      cur.khr += Number(info.revenueKHR) || 0;
+      prodMap.set(pid, cur);
+    }
+    for (const [cat, info] of Object.entries(s.byCategory || {})) {
+      const q = Number(info.qty) || 0;
+      if (q <= 0) continue;
+      const cur = catMap.get(cat) || { name: cat, qty: 0, usd: 0, khr: 0 };
+      cur.qty += q;
+      cur.usd += Number(info.revenueUSD) || 0;
+      cur.khr += Number(info.revenueKHR) || 0;
+      catMap.set(cat, cur);
+    }
+  }
+
+  const sortedProds = [...prodMap.values()].sort((a, b) => b.qty - a.qty);
+  productBreakdownBody.innerHTML = sortedProds.length
+    ? sortedProds
+        .map((p) => {
+          const share = totalQty > 0 ? ((p.qty / totalQty) * 100).toFixed(1) : "0.0";
+          return `
+            <tr>
+              <td>${p.name}</td>
+              <td>${p.qty}</td>
+              <td>${share}%</td>
+              <td>${fmt(p.usd, p.khr)}</td>
+            </tr>
+          `;
+        })
+        .join("")
+    : `<tr><td colspan="4" class="text-muted">No item sales recorded.</td></tr>`;
+
+  const sortedCats = [...catMap.values()].sort((a, b) => b.qty - a.qty);
+  categoryBreakdownBody.innerHTML = sortedCats.length
+    ? sortedCats
+        .map((c) => {
+          const share = totalQty > 0 ? ((c.qty / totalQty) * 100).toFixed(1) : "0.0";
+          return `
+            <tr>
+              <td>${c.name}</td>
+              <td>${c.qty}</td>
+              <td>${fmt(c.usd, c.khr)}</td>
+              <td>${share}%</td>
+            </tr>
+          `;
+        })
+        .join("")
+    : `<tr><td colspan="4" class="text-muted">No category data.</td></tr>`;
+
+  // Top 10 & Slowest
+  top10List.innerHTML = sortedProds
+    .slice(0, 10)
+    .map((p) => `<li>${p.name} — ${p.qty} (${fmt(p.usd, p.khr)})</li>`)
+    .join("") || `<li class="text-muted">—</li>`;
+
+  const slowest = [...sortedProds].reverse().slice(0, 10);
+  slowestList.innerHTML = slowest
+    .map((p) => `<li>${p.name} — ${p.qty} (${fmt(p.usd, p.khr)})</li>`)
+    .join("") || `<li class="text-muted">—</li>`;
+}
+
+async function loadSingleDayReport(dateStr) {
+  monthlyInsightsCard.classList.add("hidden");
+  topSlowCard.classList.add("hidden");
+  chartTitle.textContent = `Sales by Hour (${dateStr})`;
+
+  const yestStr = shiftDateStr(dateStr, -1);
+  const lastWeekStr = shiftDateStr(dateStr, -7);
+
+  const [todaySnap, yestSnap, lwSnap, closeSnap, expSnap] = await Promise.all([
+    getDoc(doc(db, "dailySummary", dateStr)),
+    getDoc(doc(db, "dailySummary", yestStr)),
+    getDoc(doc(db, "dailySummary", lastWeekStr)),
+    getDoc(doc(db, "dayClose", dateStr)),
+    getDocs(query(collection(db, "expenses"), where("date", "==", dateStr), limit(50))),
   ]);
 
-  dailySummaries = sumSnap.docs
+  const d = todaySnap.exists() ? todaySnap.data() : {};
+  currentSummaries = todaySnap.exists() ? [{ id: dateStr, ...d }] : [];
+
+  const totalUSD = Number(d.totalUSD) || 0;
+  const totalKHR = Number(d.totalKHR) || 0;
+  const orders = Number(d.saleCount) || 0;
+  const itemsSold = Number(d.itemsSold) || 0;
+  const avgUSD = orders > 0 ? roundUSD(totalUSD / orders) : 0;
+  const voids = Number(d.voidCount) || 0;
+  const cogsUSD = Number(d.totalCostUSD) || 0;
+
+  let expUSD = 0;
+  expSnap.docs.forEach((docSnap) => {
+    expUSD += Number(docSnap.data().amountUSD) || 0;
+  });
+  const estProfitUSD = roundUSD(totalUSD - cogsUSD - expUSD);
+
+  const yestUSD = yestSnap.exists() ? Number(yestSnap.data().totalUSD) || 0 : 0;
+  const lwUSD = lwSnap.exists() ? Number(lwSnap.data().totalUSD) || 0 : 0;
+
+  kpiTotalRev.textContent = fmt(totalUSD, totalKHR);
+  kpiComparisonText.textContent = `vs Yest: ${formatUSD(totalUSD - yestUSD)} | vs Last Wk: ${formatUSD(totalUSD - lwUSD)}`;
+  kpiOrdersAvg.textContent = `${orders} / ${formatUSD(avgUSD)}`;
+  kpiItemsSoldText.textContent = `${itemsSold} items sold`;
+  kpiPaymentSplit.textContent = `Cash: ${fmt(d.byPayment?.cash?.usd || 0, d.byPayment?.cash?.khr || 0)} | KHQR: ${fmt(d.byPayment?.khqr?.usd || 0, d.byPayment?.khqr?.khr || 0)}`;
+  kpiProfitVoids.textContent = `${formatUSD(estProfitUSD)} / ${voids} voids`;
+  kpiExpensesSub.textContent = `COGS: ${formatUSD(cogsUSD)} · Exp: ${formatUSD(expUSD)}`;
+
+  // Day Close Non-Zero Difference Flag
+  if (closeSnap.exists()) {
+    const dc = closeSnap.data();
+    if ((dc.diffUSD || 0) !== 0 || (dc.diffKHR || 0) !== 0) {
+      dayCloseDiffAlert.textContent = `Day Close Cash Difference Flagged: USD ${formatUSD(dc.diffUSD || 0)} | KHR ${dc.diffKHR || 0}៛ (Combined: ${formatUSD(dc.combinedDiffUSD || 0)})`;
+      dayCloseDiffAlert.classList.remove("hidden");
+    } else {
+      dayCloseDiffAlert.classList.add("hidden");
+    }
+  } else {
+    dayCloseDiffAlert.classList.add("hidden");
+  }
+
+  // Hourly Chart
+  const byHour = d.byHour || {};
+  currentChartEntries = Object.keys(byHour)
+    .sort()
+    .map((h) => ({
+      label: `${h}h`,
+      usd: byHour[h].usd || 0,
+      khr: byHour[h].khr || 0,
+    }));
+
+  renderChart();
+  renderBreakdowns(currentSummaries);
+}
+
+async function loadMonthlyReport(monthStr) {
+  dayCloseDiffAlert.classList.add("hidden");
+  monthlyInsightsCard.classList.remove("hidden");
+  topSlowCard.classList.remove("hidden");
+  chartTitle.textContent = `Daily Revenue (${monthStr})`;
+
+  const start = `${monthStr}-01`;
+  const end = `${monthStr}-31`;
+  const prevM = prevMonthStr(monthStr);
+
+  const [sumSnap, prevSnap, expSnap] = await Promise.all([
+    getDocs(query(collection(db, "dailySummary"), where("date", ">=", start), where("date", "<=", end), limit(31))),
+    getDocs(query(collection(db, "dailySummary"), where("date", ">=", `${prevM}-01`), where("date", "<=", `${prevM}-31`), limit(31))),
+    getDocs(query(collection(db, "expenses"), where("date", ">=", start), where("date", "<=", end), limit(200))),
+  ]);
+
+  currentSummaries = sumSnap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
     .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
 
-  periodSales = salesSnap.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-
-  // Totals use recorded totalUSD and recorded totalKHR (never re-converted)
   let totalUSD = 0;
   let totalKHR = 0;
+  let orders = 0;
+  let itemsSold = 0;
   let cashUSD = 0;
   let cashKHR = 0;
   let khqrUSD = 0;
   let khqrKHR = 0;
-  let saleCount = 0;
-  const productAgg = new Map();
+  let cogsUSD = 0;
+  let voids = 0;
+  let bestDay = null;
 
-  for (const d of dailySummaries) {
-    totalUSD += Number(d.totalUSD) || 0;
-    totalKHR += Number(d.totalKHR) || 0;
-    cashUSD += Number(d.byPayment?.cash?.usd) || 0;
-    cashKHR += Number(d.byPayment?.cash?.khr) || 0;
-    khqrUSD += Number(d.byPayment?.khqr?.usd) || 0;
-    khqrKHR += Number(d.byPayment?.khqr?.khr) || 0;
-    saleCount += Number(d.saleCount) || 0;
+  const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const weekdayAgg = weekdayNames.map((name) => ({ name, orders: 0, usd: 0, khr: 0 }));
 
-    if (d.products) {
-      for (const [pid, info] of Object.entries(d.products)) {
-        const cur = productAgg.get(pid) || { name: info.name || pid, qty: 0, usd: 0, khr: 0 };
-        cur.qty += Number(info.qty) || 0;
-        cur.usd += Number(info.revenueUSD) || 0;
-        cur.khr += Number(info.revenueKHR) || 0;
-        productAgg.set(pid, cur);
-      }
+  for (const s of currentSummaries) {
+    const u = Number(s.totalUSD) || 0;
+    const k = Number(s.totalKHR) || 0;
+    totalUSD += u;
+    totalKHR += k;
+    orders += Number(s.saleCount) || 0;
+    itemsSold += Number(s.itemsSold) || 0;
+    cashUSD += Number(s.byPayment?.cash?.usd) || 0;
+    cashKHR += Number(s.byPayment?.cash?.khr) || 0;
+    khqrUSD += Number(s.byPayment?.khqr?.usd) || 0;
+    khqrKHR += Number(s.byPayment?.khqr?.khr) || 0;
+    cogsUSD += Number(s.totalCostUSD) || 0;
+    voids += Number(s.voidCount) || 0;
+
+    if (!bestDay || u > bestDay.usd) {
+      bestDay = { date: s.date, usd: u, khr: k };
+    }
+    if (s.date) {
+      const wd = new Date(`${s.date}T00:00:00`).getDay();
+      weekdayAgg[wd].orders += Number(s.saleCount) || 0;
+      weekdayAgg[wd].usd += u;
+      weekdayAgg[wd].khr += k;
     }
   }
 
+  let prevUSD = 0;
+  prevSnap.docs.forEach((docSnap) => {
+    prevUSD += Number(docSnap.data().totalUSD) || 0;
+  });
+
   let expUSD = 0;
-  let expKHR = 0;
-  for (const docSnap of expSnap.docs) {
-    const e = docSnap.data();
-    expUSD += Number(e.amountUSD) || 0;
-    expKHR += e.currency === "KHR" ? Number(e.amount) || 0 : usdToKhr(e.amountUSD || 0, e.exchangeRate || shopSettings.exchangeRateKHR, shopSettings.khrRounding);
-  }
+  expSnap.docs.forEach((docSnap) => {
+    expUSD += Number(docSnap.data().amountUSD) || 0;
+  });
 
-  let spUSD = 0;
-  let spKHR = 0;
-  for (const docSnap of spSnap.docs) {
-    const s = docSnap.data();
-    spUSD += Number(s.amountUSD) || 0;
-    spKHR += s.currency === "KHR" ? Number(s.amount) || 0 : usdToKhr(s.amountUSD || 0, s.exchangeRate || shopSettings.exchangeRateKHR, shopSettings.khrRounding);
-  }
-
-  const netProfitUSD = roundUSD(totalUSD - expUSD - spUSD);
+  const avgUSD = orders > 0 ? roundUSD(totalUSD / orders) : 0;
+  const estProfitUSD = roundUSD(totalUSD - cogsUSD - expUSD);
 
   kpiTotalRev.textContent = fmt(totalUSD, totalKHR);
-  kpiCashRev.textContent = fmt(cashUSD, cashKHR);
-  kpiKhqrRev.textContent = fmt(khqrUSD, khqrKHR);
-  kpiSaleCount.textContent = String(saleCount);
-  kpiExpenses.textContent = fmt(expUSD, expKHR);
-  kpiStockPurchases.textContent = fmt(spUSD, spKHR);
-  kpiNetProfitUsd.textContent = formatUSD(netProfitUSD);
-  kpiNetProfitUsd.style.color = netProfitUSD >= 0 ? "var(--success)" : "var(--danger)";
+  kpiComparisonText.textContent = `vs Last Month (${prevM}): ${formatUSD(totalUSD - prevUSD)}`;
+  kpiOrdersAvg.textContent = `${orders} / ${formatUSD(avgUSD)}`;
+  kpiItemsSoldText.textContent = `${itemsSold} items sold`;
+  kpiPaymentSplit.textContent = `Cash: ${fmt(cashUSD, cashKHR)} | KHQR: ${fmt(khqrUSD, khqrKHR)}`;
+  kpiProfitVoids.textContent = `${formatUSD(estProfitUSD)} / ${voids} voids`;
+  kpiExpensesSub.textContent = `COGS: ${formatUSD(cogsUSD)} · Exp: ${formatUSD(expUSD)}`;
 
-  dailySummaryBody.innerHTML = dailySummaries.length
-    ? dailySummaries
-        .map(
-          (d) => `
-      <tr>
-        <td>${d.date || d.id}</td>
-        <td>${d.saleCount || 0}</td>
-        <td>${fmt(d.totalUSD || 0, d.totalKHR || 0)}</td>
-        <td>${fmt(d.byPayment?.cash?.usd || 0, d.byPayment?.cash?.khr || 0)}</td>
-        <td>${fmt(d.byPayment?.khqr?.usd || 0, d.byPayment?.khqr?.khr || 0)}</td>
-        <td>${fmt(d.netCashExpected?.usd || 0, d.netCashExpected?.khr || 0)}</td>
-      </tr>`
-        )
-        .join("")
-    : `<tr><td colspan="6" class="text-muted">No data for this period.</td></tr>`;
+  bestDayText.innerHTML = bestDay
+    ? `<strong>Best Day:</strong> ${bestDay.date} — ${fmt(bestDay.usd, bestDay.khr)}`
+    : `<span class="text-muted">Best Day: —</span>`;
 
-  const sortedProds = [...productAgg.values()].sort((a, b) => b.usd - a.usd);
-  productBreakdownBody.innerHTML = sortedProds.length
-    ? sortedProds
-        .map(
-          (p) => `
-      <tr>
-        <td>${p.name}</td>
-        <td>${p.qty}</td>
-        <td>${fmt(p.usd, p.khr)}</td>
-      </tr>`
-        )
-        .join("")
-    : `<tr><td colspan="3" class="text-muted">No product sales yet.</td></tr>`;
+  weekdayPatternBody.innerHTML = weekdayAgg
+    .map(
+      (w) => `
+    <tr>
+      <td>${w.name}</td>
+      <td>${w.orders}</td>
+      <td>${fmt(w.usd, w.khr)}</td>
+    </tr>`
+    )
+    .join("");
+
+  currentChartEntries = currentSummaries.map((s) => ({
+    label: (s.date || "").slice(8),
+    usd: s.totalUSD || 0,
+    khr: s.totalKHR || 0,
+  }));
 
   renderChart();
+  renderBreakdowns(currentSummaries);
 }
+
+async function loadActiveReport() {
+  if (reportModeSelect.value === "day") {
+    await loadSingleDayReport(reportDayInput.value);
+  } else {
+    await loadMonthlyReport(reportMonthInput.value);
+  }
+}
+
+reportModeSelect.addEventListener("change", () => {
+  const isDay = reportModeSelect.value === "day";
+  dayPickerGroup.classList.toggle("hidden", !isDay);
+  monthPickerGroup.classList.toggle("hidden", isDay);
+  loadActiveReport();
+});
+
+loadReportBtn.addEventListener("click", loadActiveReport);
+printReportBtn.addEventListener("click", () => window.print());
+chartUsdBtn.addEventListener("click", () => {
+  chartCurrency = "USD";
+  renderChart();
+});
+chartKhrBtn.addEventListener("click", () => {
+  chartCurrency = "KHR";
+  renderChart();
+});
 
 function downloadCsv(filename, csvText) {
   const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
@@ -214,52 +406,43 @@ function downloadCsv(filename, csvText) {
 
 exportSummaryCsvBtn.addEventListener("click", () => {
   const header = [
-    "date",
-    "saleCount",
-    "totalUSD",
-    "totalKHR",
-    "cashUSD",
-    "cashKHR",
-    "khqrUSD",
-    "khqrKHR",
-    "netCashExpectedUSD",
-    "netCashExpectedKHR",
+    "date", "saleCount", "itemsSold", "totalUSD", "totalKHR",
+    "cashUSD", "cashKHR", "khqrUSD", "khqrKHR", "voidCount", "netCashExpectedUSD", "netCashExpectedKHR"
   ];
-  const rows = dailySummaries.map((d) =>
+  const rows = currentSummaries.map((d) =>
     [
       d.date || d.id,
       d.saleCount || 0,
+      d.itemsSold || 0,
       roundUSD(d.totalUSD || 0).toFixed(2),
       Math.round(d.totalKHR || 0),
       roundUSD(d.byPayment?.cash?.usd || 0).toFixed(2),
       Math.round(d.byPayment?.cash?.khr || 0),
       roundUSD(d.byPayment?.khqr?.usd || 0).toFixed(2),
       Math.round(d.byPayment?.khqr?.khr || 0),
+      d.voidCount || 0,
       roundUSD(d.netCashExpected?.usd || 0).toFixed(2),
       Math.round(d.netCashExpected?.khr || 0),
     ].join(",")
   );
-  downloadCsv(`daily-summary-${reportStartDate.value}-to-${reportEndDate.value}.csv`, [header.join(","), ...rows].join("\n"));
+  downloadCsv(`summary-${reportModeSelect.value === "day" ? reportDayInput.value : reportMonthInput.value}.csv`, [header.join(","), ...rows].join("\n"));
 });
 
-exportSalesCsvBtn.addEventListener("click", () => {
+exportSalesCsvBtn.addEventListener("click", async () => {
+  const isDay = reportModeSelect.value === "day";
+  const start = isDay ? reportDayInput.value : `${reportMonthInput.value}-01`;
+  const end = isDay ? reportDayInput.value : `${reportMonthInput.value}-31`;
+  const snap = await getDocs(
+    query(collection(db, "sales"), where("date", ">=", start), where("date", "<=", end), limit(200))
+  );
   const header = [
-    "id",
-    "date",
-    "status",
-    "method",
-    "totalUSD",
-    "totalKHR",
-    "exchangeRate",
-    "receivedUSD",
-    "receivedKHR",
-    "changeUSD",
-    "changeKHR",
-    "cashierName",
+    "id", "date", "status", "method", "totalUSD", "totalKHR",
+    "exchangeRate", "receivedUSD", "receivedKHR", "changeUSD", "changeKHR", "cashierName"
   ];
-  const rows = periodSales.map((s) =>
-    [
-      s.id,
+  const rows = snap.docs.map((docSnap) => {
+    const s = docSnap.data();
+    return [
+      docSnap.id,
       s.date || "",
       s.status || "completed",
       s.payment?.method || "",
@@ -271,28 +454,18 @@ exportSalesCsvBtn.addEventListener("click", () => {
       roundUSD(s.payment?.changeUSD || 0).toFixed(2),
       Math.round(s.payment?.changeKHR || 0),
       `"${String(s.cashierName || "").replaceAll('"', '""')}"`,
-    ].join(",")
-  );
-  downloadCsv(`sales-${reportStartDate.value}-to-${reportEndDate.value}.csv`, [header.join(","), ...rows].join("\n"));
+    ].join(",");
+  });
+  downloadCsv(`sales-${start}-to-${end}.csv`, [header.join(","), ...rows].join("\n"));
 });
-
-chartUsdBtn.addEventListener("click", () => {
-  chartCurrency = "USD";
-  renderChart();
-});
-chartKhrBtn.addEventListener("click", () => {
-  chartCurrency = "KHR";
-  renderChart();
-});
-applyReportFilterBtn.addEventListener("click", loadReports);
 
 requireRoleGuard("reports.html", async (profile) => {
   shopSettings = await loadShopSettings();
   headerSub.textContent = `${profile.name} · Display: ${(shopSettings.displayMode || "both").toUpperCase()}`;
-  const monthPrefix = getLocalMonthString(new Date());
-  reportStartDate.value = `${monthPrefix}-01`;
-  reportEndDate.value = getLocalDateString(new Date());
-  await loadReports();
+  const today = getLocalDateString(new Date());
+  reportDayInput.value = today;
+  reportMonthInput.value = getLocalMonthString(new Date());
+  await loadActiveReport();
   loadingSection.classList.add("hidden");
   mainSection.classList.remove("hidden");
 });
