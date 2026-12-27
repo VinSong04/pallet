@@ -112,6 +112,48 @@
         <div id="revenueChartContainer" style="width: 100%; overflow-x: auto;"></div>
       </div>
 
+      <!-- Daily Expenses & Net Cash Movement (Day mode) -->
+      <div id="dailyExpensesCard" class="card hidden">
+        <div class="card-title">
+          <span>Daily Expenses &amp; Cash Movement</span>
+          <span id="dailyExpTotalsBadge" class="text-muted" style="font-size: 12px; font-weight: 400;"></span>
+        </div>
+        <div id="dailyNetCashText" class="text-muted" style="font-size: 13px; margin-bottom: 10px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category &amp; Note</th>
+                <th>Paid From</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="dailyExpensesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Monthly Expenses by Category & Stock Purchases (Month mode) -->
+      <div id="monthlyExpensesCard" class="card hidden">
+        <div class="card-title">
+          <span>Expenses by Category (Approved + Pending)</span>
+          <span id="monthlyStockPurchasesText" class="text-muted" style="font-size: 12px; font-weight: 400;"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Count</th>
+                <th>Total (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyExpenseCatBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- Monthly Insights (Best Day + Weekday Pattern) -->
       <div id="monthlyInsightsCard" class="card hidden">
         <div class="card-title"><span>Monthly Insights &amp; Weekday Pattern</span></div>

@@ -59,6 +59,28 @@
           </div>
         </div>
 
+        <div id="rejectedDrawerAlert" class="alert alert-warning hidden" style="margin-bottom: 12px;"></div>
+
+        <div class="card" style="background: var(--surface-raised); padding: 12px; margin-bottom: 14px;">
+          <div style="font-size: 12px; font-weight: 600; margin-bottom: 8px;">Expected Cash Breakdown / សរុបលុយរំពឹងទុក</div>
+          <div class="row-between text-muted" style="font-size: 13px;">
+            <span>Opening Float</span>
+            <span id="bdOpening">$0.00 · 0៛</span>
+          </div>
+          <div class="row-between text-muted" style="font-size: 13px; margin-top: 4px;">
+            <span>+ Cash Sales (received &minus; change)</span>
+            <span id="bdSales">$0.00 · 0៛</span>
+          </div>
+          <div class="row-between text-muted" style="font-size: 13px; margin-top: 4px;">
+            <span>&minus; Drawer Expenses</span>
+            <span id="bdExpenses">-$0.00 · -0៛</span>
+          </div>
+          <div class="row-between text-muted" style="font-size: 13px; margin-top: 4px;">
+            <span>&minus; Drawer Stock IN Purchases</span>
+            <span id="bdPurchases">-$0.00 · -0៛</span>
+          </div>
+        </div>
+
         <form id="dayCloseForm">
           <div class="form-grid form-grid-2">
             <div class="form-group">

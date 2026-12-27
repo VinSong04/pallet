@@ -43,6 +43,21 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/settings/attendance).data;
     }
 
+    function ppTime(ts) {
+      return ts + duration.value(7, 'h');
+    }
+
+    function ppDateStr(ts) {
+      return string(ppTime(ts).year()) + '-'
+        + (ppTime(ts).month() < 10 ? '0' + string(ppTime(ts).month()) : string(ppTime(ts).month())) + '-'
+        + (ppTime(ts).day() < 10 ? '0' + string(ppTime(ts).day()) : string(ppTime(ts).day()));
+    }
+
+    function isTodayOrYesterday(dateStr) {
+      return dateStr == ppDateStr(request.time)
+        || dateStr == ppDateStr(request.time - duration.value(24, 'h'));
+    }
+
     function hasValidAttendanceFields(data) {
       return data.keys().hasAll([
         'uid', 'staffName', 'date', 'type', 'timestamp',
@@ -192,13 +207,13 @@ service cloud.firestore {
       allow delete: if isAdmin() && resource.data.status == 'draft';
     }
 
-    // Append-only audit logs (admin-only read; admin create, or manager create ONLY for FIX_MISSING_CHECKOUT)
+    // Append-only audit logs (admin-only read; admin create, or manager create ONLY for allowed operational actions)
     match /auditLogs/{logId} {
       allow read: if isAdmin();
       allow create: if (
           isAdmin()
           || (isManager()
-            && request.resource.data.action == 'FIX_MISSING_CHECKOUT'
+            && request.resource.data.action in ['FIX_MISSING_CHECKOUT', 'EXPENSE_REVIEW', 'EXPENSE_EDIT', 'EXPENSE_VOID']
             && request.resource.data.reason is string
             && request.resource.data.reason.size() > 0)
         )
@@ -305,10 +320,10 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Stock purchases & shop expenses (admin/manager create & read; admin update/delete)
+    // Stock purchases (staff create-only with paidFrom; admin/manager read; admin update/delete)
     match /stockPurchases/{purchaseId} {
       allow read: if isAdminOrManager();
-      allow create: if isAdminOrManager()
+      allow create: if isStaffOrAbove()
         && request.resource.data.createdByUid == request.auth.uid
         && request.resource.data.createdAt == request.time
         && request.resource.data.amount is number
@@ -317,23 +332,39 @@ service cloud.firestore {
         && request.resource.data.amountUSD > 0
         && request.resource.data.exchangeRate is number
         && request.resource.data.exchangeRate > 0
-        && request.resource.data.currency in ['USD', 'KHR'];
+        && request.resource.data.currency in ['USD', 'KHR']
+        && request.resource.data.paidFrom in ['drawer', 'other'];
       allow update, delete: if isAdmin();
     }
 
+    // Shop expenses: staff create-only (today/yesterday, before dayClose);
+    // staff read today/yesterday only; manager/admin read all & review/edit/void; no deletes.
     match /expenses/{expenseId} {
-      allow read: if isAdminOrManager();
-      allow create: if isAdminOrManager()
+      allow read: if isAdminOrManager()
+        || (isStaffOrAbove() && isTodayOrYesterday(resource.data.date));
+      allow create: if isStaffOrAbove()
         && request.resource.data.createdByUid == request.auth.uid
         && request.resource.data.createdAt == request.time
+        && request.resource.data.status == 'pending'
+        && request.resource.data.paidFrom in ['drawer', 'other']
         && request.resource.data.amount is number
         && request.resource.data.amount > 0
         && request.resource.data.amountUSD is number
         && request.resource.data.amountUSD > 0
         && request.resource.data.exchangeRate is number
         && request.resource.data.exchangeRate > 0
-        && request.resource.data.currency in ['USD', 'KHR'];
-      allow update, delete: if isAdmin();
+        && request.resource.data.currency in ['USD', 'KHR']
+        && request.resource.data.date is string
+        && (isAdminOrManager()
+          || (isTodayOrYesterday(request.resource.data.date)
+            && !exists(/databases/$(database)/documents/dayClose/$(request.resource.data.date))));
+      allow update: if isAdminOrManager()
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'voided']
+        && (request.resource.data.status != 'rejected'
+          || (request.resource.data.reviewComment is string && request.resource.data.reviewComment.size() > 0))
+        && (request.resource.data.status != 'voided'
+          || (request.resource.data.voidReason is string && request.resource.data.voidReason.size() > 0));
+      allow delete: if false;
     }
   }
 }

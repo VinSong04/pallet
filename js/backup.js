@@ -487,6 +487,38 @@ async function fetchDailySummaryCsv(range) {
   return { csv: [header.join(","), ...lines].join("\n"), count: rows.length };
 }
 
+async function fetchExpensesCsv(range) {
+  const snap = await getDocs(
+    query(collection(appDb, "expenses"), where("date", ">=", range.start), where("date", "<=", range.end))
+  );
+  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const header = [
+    "date", "category", "note", "paidFrom", "amount", "currency",
+    "exchangeRate", "amountUSD", "status", "flaggedLarge", "createdByName", "reviewComment"
+  ];
+  const esc = (v) => {
+    const s = String(v ?? "");
+    return s.includes(",") || s.includes('"') || s.includes("\n") ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = rows.map((e) =>
+    [
+      e.date || "",
+      e.category || "",
+      e.note || "",
+      e.paidFrom || "drawer",
+      e.amount ?? 0,
+      e.currency || "USD",
+      e.exchangeRate || "",
+      (Number(e.amountUSD) || 0).toFixed(2),
+      e.status || "pending",
+      Boolean(e.flaggedLarge),
+      e.createdByName || "",
+      e.reviewComment || e.voidReason || "",
+    ].map(esc).join(",")
+  );
+  return { csv: [header.join(","), ...lines].join("\n"), count: rows.length };
+}
+
 exportSingleCsvBtn.addEventListener("click", async () => {
   hideElAlert(csvFeedback);
   const range = getDateFilterRange();
@@ -500,6 +532,7 @@ exportSingleCsvBtn.addEventListener("click", async () => {
     else if (type === "payroll") res = await fetchPayrollCsv(range.month, staffUid);
     else if (type === "sales") res = await fetchSalesCsv(range);
     else if (type === "dailySummary") res = await fetchDailySummaryCsv(range);
+    else if (type === "expenses") res = await fetchExpensesCsv(range);
     else res = await fetchSummaryCsv(range, staffUid);
 
     triggerDownload(`${type}_${range.start}_to_${range.end}.csv`, res.csv, "text/csv;charset=utf-8;");

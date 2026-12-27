@@ -70,9 +70,19 @@
               </select>
             </div>
           </div>
+          <div class="form-grid form-grid-2" style="margin-top: 8px;">
+            <div class="form-group">
+              <label for="khqrImageUrlInput">ABA-KHQR Image URL (optional)</label>
+              <input id="khqrImageUrlInput" class="form-control" type="url" placeholder="https://..." />
+            </div>
+            <div class="form-group">
+              <label for="expenseThresholdInput">Expense Large-Amount Flag (USD)</label>
+              <input id="expenseThresholdInput" class="form-control" type="number" min="1" step="1" value="20" />
+            </div>
+          </div>
           <div class="form-group" style="margin-top: 8px;">
-            <label for="khqrImageUrlInput">ABA-KHQR Image URL (optional)</label>
-            <input id="khqrImageUrlInput" class="form-control" type="url" placeholder="https://..." />
+            <label for="expenseCategoriesInput">Expense Categories (comma-separated)</label>
+            <input id="expenseCategoriesInput" class="form-control" type="text" placeholder="Ice, Fuel/Gas, Supplies (cups, bags, tissue), Cleaning, Transport, Utilities, Other" />
           </div>
           <div class="row-between" style="margin-top: 12px;">
             <button type="submit" class="btn btn-primary">Save Shop Settings</button>

@@ -13,6 +13,7 @@ import {
 import { requireRoleGuard } from "./auth-guard.js";
 import {
   DEFAULT_SHOP_SETTINGS,
+  DEFAULT_EXPENSE_CATEGORIES,
   roundUSD,
   usdToKhr,
   khrToUsd,
@@ -32,6 +33,8 @@ const khrRoundingSelect = document.getElementById("khrRoundingSelect");
 const displayModeSelect = document.getElementById("displayModeSelect");
 const defaultPayCurrencySelect = document.getElementById("defaultPayCurrencySelect");
 const khqrImageUrlInput = document.getElementById("khqrImageUrlInput");
+const expenseThresholdInput = document.getElementById("expenseThresholdInput");
+const expenseCategoriesInput = document.getElementById("expenseCategoriesInput");
 const rateUpdatedAtLabel = document.getElementById("rateUpdatedAtLabel");
 const shopSettingsFeedback = document.getElementById("shopSettingsFeedback");
 
@@ -82,6 +85,15 @@ function populateShopSettingsUI() {
   displayModeSelect.value = shopSettings.displayMode;
   defaultPayCurrencySelect.value = shopSettings.defaultPayCurrency;
   khqrImageUrlInput.value = shopSettings.khqrImageUrl || "";
+  if (expenseThresholdInput) {
+    expenseThresholdInput.value = shopSettings.expenseReviewThresholdUSD ?? 20;
+  }
+  if (expenseCategoriesInput) {
+    const cats = Array.isArray(shopSettings.expenseCategories) && shopSettings.expenseCategories.length
+      ? shopSettings.expenseCategories
+      : DEFAULT_EXPENSE_CATEGORIES;
+    expenseCategoriesInput.value = cats.join(", ");
+  }
   rateUpdatedAtLabel.textContent = `Updated: ${formatUpdatedAt(shopSettings.updatedAt)}`;
 }
 
@@ -285,6 +297,11 @@ shopSettingsForm.addEventListener("submit", async (e) => {
       displayMode: displayModeSelect.value || "both",
       defaultPayCurrency: defaultPayCurrencySelect.value || "KHR",
       khqrImageUrl: khqrImageUrlInput.value.trim(),
+      expenseReviewThresholdUSD: Math.max(1, Number(expenseThresholdInput?.value) || 20),
+      expenseCategories: (expenseCategoriesInput?.value || "")
+        .split(",")
+        .map((c) => c.trim())
+        .filter(Boolean),
       updatedAt: serverTimestamp(),
       updatedByUid: currentUser.uid,
     };

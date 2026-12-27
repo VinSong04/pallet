@@ -14,6 +14,7 @@ import {
   getDoc,
   setDoc,
   updateDoc,
+  deleteDoc,
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore";
@@ -365,7 +366,7 @@ try {
 
   // 14. Day Close: staff denied; manager/admin allowed
   await assertFails(
-    setDoc(doc(staff1Db, "dayClose", "2026-12-27"), {
+    setDoc(doc(staff1Db, "dayClose", "2026-12-25"), {
       closedByUid: "staff1",
       closedAt: serverTimestamp(),
       countedUSD: 50,
@@ -373,7 +374,7 @@ try {
     })
   );
   await assertSucceeds(
-    setDoc(doc(managerDb, "dayClose", "2026-12-27"), {
+    setDoc(doc(managerDb, "dayClose", "2026-12-25"), {
       closedByUid: "manager1",
       closedAt: serverTimestamp(),
       countedUSD: 50,
@@ -415,27 +416,114 @@ try {
   );
   await assertFails(updateDoc(doc(adminDb, "stockMovements", "movSale"), { delta: 0 }));
 
-  // 16. Expenses & Stock Purchases: staff denied; manager/admin allowed with valid positive amounts
-  await assertFails(
-    setDoc(doc(staff1Db, "expenses", "exp1"), {
+  // 16. Expenses & Stock Purchases
+  const ppFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Phnom_Penh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const todayStr = ppFmt.format(new Date());
+  const oldDateStr = "2020-01-01";
+
+  // Staff can add an expense today (pending, paidFrom drawer/other)
+  await assertSucceeds(
+    setDoc(doc(staff1Db, "expenses", "exp_staff_today"), {
+      date: todayStr,
+      dateKey: todayStr,
       createdByUid: "staff1",
       createdAt: serverTimestamp(),
       amount: 10000,
       amountUSD: 2.44,
       exchangeRate: 4100,
       currency: "KHR",
+      paidFrom: "drawer",
+      status: "pending",
+      category: "Ice",
+      note: "Morning ice",
+    })
+  );
+  // Staff can read today's expense, CANNOT edit, delete, or approve it
+  await assertSucceeds(getDoc(doc(staff1Db, "expenses", "exp_staff_today")));
+  await assertFails(updateDoc(doc(staff1Db, "expenses", "exp_staff_today"), { amount: 1 }));
+  await assertFails(updateDoc(doc(staff1Db, "expenses", "exp_staff_today"), { status: "approved" }));
+  await assertFails(deleteDoc(doc(staff1Db, "expenses", "exp_staff_today")));
+  await assertFails(deleteDoc(doc(adminDb, "expenses", "exp_staff_today"))); // no deletes even by admin
+
+  // Staff CANNOT add an expense for last week
+  await assertFails(
+    setDoc(doc(staff1Db, "expenses", "exp_staff_old"), {
+      date: oldDateStr,
+      dateKey: oldDateStr,
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+      amount: 5,
+      amountUSD: 5,
+      exchangeRate: 4100,
+      currency: "USD",
+      paidFrom: "drawer",
+      status: "pending",
+    })
+  );
+
+  // Staff CANNOT add an expense after dayClose exists for that date
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "dayClose", todayStr), { closed: true });
+  });
+  await assertFails(
+    setDoc(doc(staff1Db, "expenses", "exp_after_close"), {
+      date: todayStr,
+      dateKey: todayStr,
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+      amount: 5,
+      amountUSD: 5,
+      exchangeRate: 4100,
+      currency: "USD",
+      paidFrom: "drawer",
+      status: "pending",
+    })
+  );
+
+  // Manager CAN approve, reject (with comment), and void (with reason)
+  await assertSucceeds(
+    updateDoc(doc(managerDb, "expenses", "exp_staff_today"), {
+      status: "approved",
+      reviewedByUid: "manager1",
+    })
+  );
+  await assertFails(
+    updateDoc(doc(managerDb, "expenses", "exp_staff_today"), {
+      status: "rejected",
+      reviewComment: "",
     })
   );
   await assertSucceeds(
-    setDoc(doc(managerDb, "expenses", "exp1"), {
-      createdByUid: "manager1",
-      createdAt: serverTimestamp(),
-      amount: 10000,
-      amountUSD: 2.44,
-      exchangeRate: 4100,
-      currency: "KHR",
+    updateDoc(doc(managerDb, "expenses", "exp_staff_today"), {
+      status: "rejected",
+      reviewComment: "Not authorized",
     })
   );
+  await assertSucceeds(
+    updateDoc(doc(managerDb, "expenses", "exp_staff_today"), {
+      status: "voided",
+      voidReason: "Duplicate entry",
+    })
+  );
+
+  // Staff CAN create stockPurchases (create-only) with paidFrom
+  await assertSucceeds(
+    setDoc(doc(staff1Db, "stockPurchases", "pur1"), {
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+      amount: 10,
+      amountUSD: 10,
+      exchangeRate: 4100,
+      currency: "USD",
+      paidFrom: "drawer",
+    })
+  );
+  await assertFails(updateDoc(doc(staff1Db, "stockPurchases", "pur1"), { amount: 1 }));
 
   console.log("ALL FIRESTORE RULES TESTS PASSED");
 } finally {

@@ -13,12 +13,28 @@ export async function loadHomeDashboard(currentUid = null) {
   if (dateEl) dateEl.textContent = `Today: ${todayStr}`;
 
   try {
-    const [settings, attSnap, schedSnap, stockSnap] = await Promise.all([
+    const [settings, attSnap, schedSnap, stockSnap, expSnap] = await Promise.all([
       loadAttendanceSettings(),
       getDocs(query(collection(db, "attendance"), where("date", "==", todayStr))),
       getDocs(collection(db, "staffSchedule")),
       getDocs(query(collection(db, "stockItems"), limit(200))),
+      getDocs(query(collection(db, "expenses"), where("status", "==", "pending"), limit(100))),
     ]);
+
+    const expBadge = document.getElementById("pendingExpensesHomeBadge");
+    if (expBadge) {
+      const pendingCount = expSnap.size;
+      let largeCount = 0;
+      expSnap.docs.forEach((d) => {
+        if (d.data().flaggedLarge) largeCount++;
+      });
+      if (pendingCount > 0) {
+        expBadge.textContent = largeCount > 0 ? `${pendingCount} exp · ${largeCount} large` : `${pendingCount} exp`;
+        expBadge.classList.remove("hidden");
+      } else {
+        expBadge.classList.add("hidden");
+      }
+    }
 
     const lowBadge = document.getElementById("lowStockHomeBadge");
     if (lowBadge) {

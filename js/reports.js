@@ -14,7 +14,9 @@ import { getLocalDateString, getLocalMonthString } from "./deduction.js";
 import {
   DEFAULT_SHOP_SETTINGS,
   roundUSD,
+  computeExpectedCash,
   formatUSD,
+  formatKHR,
   formatBoth,
 } from "./money.js";
 
@@ -47,6 +49,13 @@ const chartKhrBtn = document.getElementById("chartKhrBtn");
 const revenueChartContainer = document.getElementById("revenueChartContainer");
 
 const monthlyInsightsCard = document.getElementById("monthlyInsightsCard");
+const dailyExpensesCard = document.getElementById("dailyExpensesCard");
+const dailyExpTotalsBadge = document.getElementById("dailyExpTotalsBadge");
+const dailyNetCashText = document.getElementById("dailyNetCashText");
+const dailyExpensesBody = document.getElementById("dailyExpensesBody");
+const monthlyExpensesCard = document.getElementById("monthlyExpensesCard");
+const monthlyStockPurchasesText = document.getElementById("monthlyStockPurchasesText");
+const monthlyExpenseCatBody = document.getElementById("monthlyExpenseCatBody");
 const bestDayText = document.getElementById("bestDayText");
 const weekdayPatternBody = document.getElementById("weekdayPatternBody");
 const categoryBreakdownBody = document.getElementById("categoryBreakdownBody");
@@ -194,17 +203,20 @@ function renderBreakdowns(summaries) {
 async function loadSingleDayReport(dateStr) {
   monthlyInsightsCard.classList.add("hidden");
   topSlowCard.classList.add("hidden");
+  monthlyExpensesCard?.classList.add("hidden");
+  dailyExpensesCard?.classList.remove("hidden");
   chartTitle.textContent = `Sales by Hour (${dateStr})`;
 
   const yestStr = shiftDateStr(dateStr, -1);
   const lastWeekStr = shiftDateStr(dateStr, -7);
 
-  const [todaySnap, yestSnap, lwSnap, closeSnap, expSnap] = await Promise.all([
+  const [todaySnap, yestSnap, lwSnap, closeSnap, expSnap, purSnap] = await Promise.all([
     getDoc(doc(db, "dailySummary", dateStr)),
     getDoc(doc(db, "dailySummary", yestStr)),
     getDoc(doc(db, "dailySummary", lastWeekStr)),
     getDoc(doc(db, "dayClose", dateStr)),
-    getDocs(query(collection(db, "expenses"), where("date", "==", dateStr), limit(50))),
+    getDocs(query(collection(db, "expenses"), where("date", "==", dateStr), limit(200))),
+    getDocs(query(collection(db, "stockPurchases"), where("date", "==", dateStr), limit(200))),
   ]);
 
   const d = todaySnap.exists() ? todaySnap.data() : {};
@@ -218,11 +230,61 @@ async function loadSingleDayReport(dateStr) {
   const voids = Number(d.voidCount) || 0;
   const cogsUSD = Number(d.totalCostUSD) || 0;
 
+  const dayExps = expSnap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+  const dayPurs = purSnap.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
+
   let expUSD = 0;
-  expSnap.docs.forEach((docSnap) => {
-    expUSD += Number(docSnap.data().amountUSD) || 0;
-  });
+  let expOrigUSD = 0;
+  let expOrigKHR = 0;
+  for (const e of dayExps) {
+    if (e.status === "rejected" || e.status === "voided") continue;
+    expUSD += Number(e.amountUSD) || 0;
+    if (e.currency === "KHR") expOrigKHR += Math.round(Number(e.amount) || 0);
+    else expOrigUSD += Number(e.amount) || 0;
+  }
   const estProfitUSD = roundUSD(totalUSD - cogsUSD - expUSD);
+
+  const cashFlow = computeExpectedCash({
+    openingUSD: 0,
+    openingKHR: 0,
+    netCashSalesUSD: Number(d.netCashExpected?.usd) || 0,
+    netCashSalesKHR: Number(d.netCashExpected?.khr) || 0,
+    expenses: dayExps,
+    purchases: dayPurs,
+  });
+
+  if (dailyExpTotalsBadge) {
+    dailyExpTotalsBadge.textContent = `Valid Exp: ${formatUSD(expOrigUSD)} · ${formatKHR(expOrigKHR)} (${formatUSD(expUSD)} eq.)`;
+  }
+  if (dailyNetCashText) {
+    dailyNetCashText.innerHTML = `<strong>Net cash movement:</strong> ${formatUSD(cashFlow.netCashMovementUSD)} · ${formatKHR(cashFlow.netCashMovementKHR)} (Sales cash − Drawer exp − Drawer Stock IN)`;
+  }
+  if (dailyExpensesBody) {
+    dailyExpensesBody.innerHTML = dayExps.length
+      ? dayExps
+          .map((e) => {
+            const amtStr = e.currency === "KHR" ? formatKHR(e.amount) : formatUSD(e.amount);
+            const st = e.status || "pending";
+            const stBadge =
+              st === "approved"
+                ? `<span class="badge badge-success">Approved</span>`
+                : st === "rejected"
+                ? `<span class="badge badge-danger">Rejected (excl. profit)</span>`
+                : st === "voided"
+                ? `<span class="badge badge-muted">Voided</span>`
+                : `<span class="badge badge-warning">Pending</span>`;
+            return `
+              <tr>
+                <td><strong>${e.category || "Other"}</strong>${e.note ? ` — ${e.note}` : ""}</td>
+                <td>${e.paidFrom === "other" ? "Other" : "Drawer"}</td>
+                <td>${amtStr}</td>
+                <td>${stBadge}</td>
+              </tr>
+            `;
+          })
+          .join("")
+      : `<tr><td colspan="4" class="text-muted">No expenses recorded on ${dateStr}.</td></tr>`;
+  }
 
   const yestUSD = yestSnap.exists() ? Number(yestSnap.data().totalUSD) || 0 : 0;
   const lwUSD = lwSnap.exists() ? Number(lwSnap.data().totalUSD) || 0 : 0;
@@ -264,6 +326,8 @@ async function loadSingleDayReport(dateStr) {
 
 async function loadMonthlyReport(monthStr) {
   dayCloseDiffAlert.classList.add("hidden");
+  dailyExpensesCard?.classList.add("hidden");
+  monthlyExpensesCard?.classList.remove("hidden");
   monthlyInsightsCard.classList.remove("hidden");
   topSlowCard.classList.remove("hidden");
   chartTitle.textContent = `Daily Revenue (${monthStr})`;
@@ -272,10 +336,11 @@ async function loadMonthlyReport(monthStr) {
   const end = `${monthStr}-31`;
   const prevM = prevMonthStr(monthStr);
 
-  const [sumSnap, prevSnap, expSnap] = await Promise.all([
+  const [sumSnap, prevSnap, expSnap, purSnap] = await Promise.all([
     getDocs(query(collection(db, "dailySummary"), where("date", ">=", start), where("date", "<=", end), limit(31))),
     getDocs(query(collection(db, "dailySummary"), where("date", ">=", `${prevM}-01`), where("date", "<=", `${prevM}-31`), limit(31))),
     getDocs(query(collection(db, "expenses"), where("date", ">=", start), where("date", "<=", end), limit(200))),
+    getDocs(query(collection(db, "stockPurchases"), where("date", ">=", start), where("date", "<=", end), limit(200))),
   ]);
 
   currentSummaries = sumSnap.docs
@@ -328,9 +393,42 @@ async function loadMonthlyReport(monthStr) {
   });
 
   let expUSD = 0;
+  const expByCat = new Map();
   expSnap.docs.forEach((docSnap) => {
-    expUSD += Number(docSnap.data().amountUSD) || 0;
+    const e = docSnap.data();
+    if (e.status === "rejected" || e.status === "voided") return;
+    const amt = Number(e.amountUSD) || 0;
+    expUSD += amt;
+    const cat = e.category || "Other";
+    const cur = expByCat.get(cat) || { cat, count: 0, usd: 0 };
+    cur.count += 1;
+    cur.usd = roundUSD(cur.usd + amt);
+    expByCat.set(cat, cur);
   });
+
+  let stockPurchasesUSD = 0;
+  purSnap.docs.forEach((docSnap) => {
+    stockPurchasesUSD += Number(docSnap.data().amountUSD) || 0;
+  });
+
+  if (monthlyStockPurchasesText) {
+    monthlyStockPurchasesText.textContent = `Stock purchases (cash-flow only): ${formatUSD(stockPurchasesUSD)}`;
+  }
+  if (monthlyExpenseCatBody) {
+    const cats = [...expByCat.values()].sort((a, b) => b.usd - a.usd);
+    monthlyExpenseCatBody.innerHTML = cats.length
+      ? cats
+          .map(
+            (c) => `
+          <tr>
+            <td>${c.cat}</td>
+            <td>${c.count}</td>
+            <td><strong>${formatUSD(c.usd)}</strong></td>
+          </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="3" class="text-muted">No approved/pending expenses this month.</td></tr>`;
+  }
 
   const avgUSD = orders > 0 ? roundUSD(totalUSD / orders) : 0;
   const estProfitUSD = roundUSD(totalUSD - cogsUSD - expUSD);

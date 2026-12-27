@@ -4,12 +4,24 @@
  * mixed cash payments, change calculation, day-close diffs, and formatting.
  */
 
+export const DEFAULT_EXPENSE_CATEGORIES = [
+  "Ice",
+  "Fuel/Gas",
+  "Supplies (cups, bags, tissue)",
+  "Cleaning",
+  "Transport",
+  "Utilities",
+  "Other",
+];
+
 export const DEFAULT_SHOP_SETTINGS = {
   exchangeRateKHR: 4100,
   khrRounding: 100,
   displayMode: "both", // "both" | "usd" | "khr"
   defaultPayCurrency: "KHR", // "USD" | "KHR"
   khqrImageUrl: "",
+  expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
+  expenseReviewThresholdUSD: 20,
   updatedAt: null,
 };
 
@@ -213,6 +225,69 @@ export function computeCashPayment({
     changeUSD,
     changeKHR,
     changeCurrency: chosenChangeCurr,
+  };
+}
+
+/**
+ * Compute Day Close expected cash per currency, factoring in:
+ * opening float + net cash sales (received - change) - drawer expenses - drawer Stock IN purchases.
+ * Note:
+ * - Rejected expenses with paidFrom === "drawer" STILL reduce expected cash (cash actually left the drawer).
+ * - Voided expenses are excluded.
+ * - Expenses/purchases with paidFrom === "other" do not affect drawer cash.
+ */
+export function computeExpectedCash({
+  openingUSD = 0,
+  openingKHR = 0,
+  netCashSalesUSD = 0,
+  netCashSalesKHR = 0,
+  expenses = [],
+  purchases = [],
+} = {}) {
+  let drawerExpensesUSD = 0;
+  let drawerExpensesKHR = 0;
+
+  for (const exp of expenses) {
+    if (!exp || exp.status === "voided") continue;
+    if (exp.paidFrom !== "drawer") continue;
+    const amt = Number(exp.amount) || 0;
+    if (exp.currency === "KHR") {
+      drawerExpensesKHR += Math.round(amt);
+    } else {
+      drawerExpensesUSD = roundUSD(drawerExpensesUSD + amt);
+    }
+  }
+
+  let drawerPurchasesUSD = 0;
+  let drawerPurchasesKHR = 0;
+
+  for (const pur of purchases) {
+    if (!pur) continue;
+    const paidFrom = pur.paidFrom || "drawer";
+    if (paidFrom !== "drawer") continue;
+    const amt = Number(pur.amount) || 0;
+    if (pur.currency === "KHR") {
+      drawerPurchasesKHR += Math.round(amt);
+    } else {
+      drawerPurchasesUSD = roundUSD(drawerPurchasesUSD + amt);
+    }
+  }
+
+  const netCashMovementUSD = roundUSD(netCashSalesUSD - drawerExpensesUSD - drawerPurchasesUSD);
+  const netCashMovementKHR = Math.round(netCashSalesKHR - drawerExpensesKHR - drawerPurchasesKHR);
+
+  const expectedUSD = roundUSD((Number(openingUSD) || 0) + netCashMovementUSD);
+  const expectedKHR = Math.round((Number(openingKHR) || 0) + netCashMovementKHR);
+
+  return {
+    expectedUSD,
+    expectedKHR,
+    drawerExpensesUSD: roundUSD(drawerExpensesUSD),
+    drawerExpensesKHR: Math.round(drawerExpensesKHR),
+    drawerPurchasesUSD: roundUSD(drawerPurchasesUSD),
+    drawerPurchasesKHR: Math.round(drawerPurchasesKHR),
+    netCashMovementUSD,
+    netCashMovementKHR,
   };
 }
 

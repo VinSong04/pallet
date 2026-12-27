@@ -3,6 +3,11 @@ import {
   doc,
   getDoc,
   setDoc,
+  collection,
+  query,
+  where,
+  limit,
+  getDocs,
   serverTimestamp,
   loadShopSettings,
 } from "./firebase-config.js";
@@ -12,6 +17,7 @@ import { logAudit } from "./audit.js";
 import {
   DEFAULT_SHOP_SETTINGS,
   roundUSD,
+  computeExpectedCash,
   computeDayCloseDiff,
   formatUSD,
   formatKHR,
@@ -26,6 +32,11 @@ const kpiNetCashUsd = document.getElementById("kpiNetCashUsd");
 const kpiNetCashKhr = document.getElementById("kpiNetCashKhr");
 const kpiExpectedUsd = document.getElementById("kpiExpectedUsd");
 const kpiExpectedKhr = document.getElementById("kpiExpectedKhr");
+const rejectedDrawerAlert = document.getElementById("rejectedDrawerAlert");
+const bdOpening = document.getElementById("bdOpening");
+const bdSales = document.getElementById("bdSales");
+const bdExpenses = document.getElementById("bdExpenses");
+const bdPurchases = document.getElementById("bdPurchases");
 
 const openingUsdInput = document.getElementById("openingUsdInput");
 const openingKhrInput = document.getElementById("openingKhrInput");
@@ -43,6 +54,8 @@ let currentUser = null;
 let shopSettings = { ...DEFAULT_SHOP_SETTINGS };
 let netCashSalesUSD = 0;
 let netCashSalesKHR = 0;
+let dayExpenses = [];
+let dayPurchases = [];
 
 function getPreviousDateStr(dateStr) {
   const d = new Date(`${dateStr}T00:00:00`);
@@ -53,17 +66,38 @@ function getPreviousDateStr(dateStr) {
 function updateDiffUI() {
   const openUSD = Math.max(0, Number(openingUsdInput.value) || 0);
   const openKHR = Math.max(0, Number(openingKhrInput.value) || 0);
-  const expectedUSD = roundUSD(openUSD + netCashSalesUSD);
-  const expectedKHR = Math.round(openKHR + netCashSalesKHR);
+  const expCash = computeExpectedCash({
+    openingUSD: openUSD,
+    openingKHR: openKHR,
+    netCashSalesUSD,
+    netCashSalesKHR,
+    expenses: dayExpenses,
+    purchases: dayPurchases,
+  });
 
-  kpiExpectedUsd.textContent = formatUSD(expectedUSD);
-  kpiExpectedKhr.textContent = formatKHR(expectedKHR);
+  if (bdOpening) bdOpening.textContent = `${formatUSD(openUSD)} · ${formatKHR(openKHR)}`;
+  if (bdSales) bdSales.textContent = `${formatUSD(netCashSalesUSD)} · ${formatKHR(netCashSalesKHR)}`;
+  if (bdExpenses) bdExpenses.textContent = `-${formatUSD(expCash.drawerExpensesUSD)} · -${formatKHR(expCash.drawerExpensesKHR)}`;
+  if (bdPurchases) bdPurchases.textContent = `-${formatUSD(expCash.drawerPurchasesUSD)} · -${formatKHR(expCash.drawerPurchasesKHR)}`;
+
+  kpiExpectedUsd.textContent = formatUSD(expCash.expectedUSD);
+  kpiExpectedKhr.textContent = formatKHR(expCash.expectedKHR);
+
+  const hasCounted = countedUsdInput.value !== "" || countedKhrInput.value !== "";
+  if (!hasCounted) {
+    diffUsdDisplay.textContent = "Enter counted cash";
+    diffUsdDisplay.style.color = "var(--text-muted)";
+    diffKhrDisplay.textContent = "Enter counted cash";
+    diffKhrDisplay.style.color = "var(--text-muted)";
+    combinedDiffDisplay.textContent = "—";
+    return;
+  }
 
   const countedUSD = Number(countedUsdInput.value) || 0;
   const countedKHR = Number(countedKhrInput.value) || 0;
   const diff = computeDayCloseDiff({
-    expectedUSD,
-    expectedKHR,
+    expectedUSD: expCash.expectedUSD,
+    expectedKHR: expCash.expectedKHR,
     countedUSD,
     countedKHR,
     rate: shopSettings.exchangeRateKHR,
@@ -80,15 +114,32 @@ async function loadDayData(dateStr) {
   closeFeedback.textContent = "";
   const prevDateStr = getPreviousDateStr(dateStr);
 
-  const [summarySnap, closeSnap, prevCloseSnap] = await Promise.all([
+  const [summarySnap, closeSnap, prevCloseSnap, expSnap, purSnap] = await Promise.all([
     getDoc(doc(db, "dailySummary", dateStr)),
     getDoc(doc(db, "dayClose", dateStr)),
     getDoc(doc(db, "dayClose", prevDateStr)),
+    getDocs(query(collection(db, "expenses"), where("date", "==", dateStr), limit(200))),
+    getDocs(query(collection(db, "stockPurchases"), where("date", "==", dateStr), limit(200))),
   ]);
 
   const summary = summarySnap.exists() ? summarySnap.data() : {};
   netCashSalesUSD = roundUSD(summary.netCashExpected?.usd ?? 0);
   netCashSalesKHR = Math.round(summary.netCashExpected?.khr ?? 0);
+  dayExpenses = expSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  dayPurchases = purSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+  const rejectedDrawer = dayExpenses.filter((e) => e.status === "rejected" && e.paidFrom === "drawer");
+  if (rejectedDrawerAlert) {
+    if (rejectedDrawer.length > 0) {
+      const details = rejectedDrawer
+        .map((e) => `${e.category} (${e.currency === "KHR" ? formatKHR(e.amount) : formatUSD(e.amount)})`)
+        .join(", ");
+      rejectedDrawerAlert.textContent = `Rejected drawer expense(s) still deducted from expected cash: ${details}`;
+      rejectedDrawerAlert.classList.remove("hidden");
+    } else {
+      rejectedDrawerAlert.classList.add("hidden");
+    }
+  }
 
   kpiNetCashUsd.textContent = formatUSD(netCashSalesUSD);
   kpiNetCashKhr.textContent = formatKHR(netCashSalesKHR);
@@ -104,8 +155,9 @@ async function loadDayData(dateStr) {
     const prev = prevCloseSnap.exists() ? prevCloseSnap.data() : null;
     openingUsdInput.value = prev?.countedUSD ?? 0;
     openingKhrInput.value = prev?.countedKHR ?? 0;
-    countedUsdInput.value = roundUSD((prev?.countedUSD ?? 0) + netCashSalesUSD);
-    countedKhrInput.value = Math.round((prev?.countedKHR ?? 0) + netCashSalesKHR);
+    // Blind count: leave counted cash blank until staff enters actual count
+    countedUsdInput.value = "";
+    countedKhrInput.value = "";
     closeNotesInput.value = "";
   }
 
@@ -127,8 +179,16 @@ dayCloseForm.addEventListener("submit", async (e) => {
     const dateStr = closeDateInput.value;
     const openingUSD = roundUSD(Math.max(0, Number(openingUsdInput.value) || 0));
     const openingKHR = Math.round(Math.max(0, Number(openingKhrInput.value) || 0));
-    const expectedUSD = roundUSD(openingUSD + netCashSalesUSD);
-    const expectedKHR = Math.round(openingKHR + netCashSalesKHR);
+    const expCash = computeExpectedCash({
+      openingUSD,
+      openingKHR,
+      netCashSalesUSD,
+      netCashSalesKHR,
+      expenses: dayExpenses,
+      purchases: dayPurchases,
+    });
+    const expectedUSD = expCash.expectedUSD;
+    const expectedKHR = expCash.expectedKHR;
     const countedUSD = roundUSD(Math.max(0, Number(countedUsdInput.value) || 0));
     const countedKHR = Math.round(Math.max(0, Number(countedKhrInput.value) || 0));
 
@@ -144,6 +204,12 @@ dayCloseForm.addEventListener("submit", async (e) => {
       date: dateStr,
       openingUSD,
       openingKHR,
+      drawerExpensesUSD: expCash.drawerExpensesUSD,
+      drawerExpensesKHR: expCash.drawerExpensesKHR,
+      drawerPurchasesUSD: expCash.drawerPurchasesUSD,
+      drawerPurchasesKHR: expCash.drawerPurchasesKHR,
+      netCashMovementUSD: expCash.netCashMovementUSD,
+      netCashMovementKHR: expCash.netCashMovementKHR,
       expectedUSD,
       expectedKHR,
       countedUSD,

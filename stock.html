@@ -147,6 +147,13 @@
                 </select>
               </div>
               <small id="smUsdPreview" class="text-muted"></small>
+              <div style="margin-top: 8px;">
+                <label for="smPaidFromSelect" style="font-size: 12px;">Paid From / ចេញពី</label>
+                <select id="smPaidFromSelect" class="form-control">
+                  <option value="drawer">Drawer (Cash in till) / លុយក្នុងថត</option>
+                  <option value="other">Other (Owner paid) / ម្ចាស់ហាងចេញ</option>
+                </select>
+              </div>
             </div>
             <div class="form-group hidden" id="smReasonGroup">
               <label for="smReasonInput">Reason (Required)</label>
@@ -184,25 +191,16 @@
         </div>
       </div>
 
-      <!-- Shop Expenses (Admin / Manager Only) -->
-      <div class="card manager-only hidden">
+      <!-- Shop Expenses (Staff, Manager & Admin) -->
+      <div class="card">
         <div class="card-title"><span>Record Expense / កត់ត្រាចំណាយ</span></div>
+        <p class="text-muted" style="font-size: 12px; margin: 0 0 12px;">
+          Ingredients in stock &rarr; use Stock IN, not Expenses &bull; គ្រឿងផ្សំក្នុងស្តុក &rarr; ប្រើ Stock IN មិនមែនចំណាយទេ
+        </p>
         <form id="expenseForm">
           <div class="form-grid form-grid-2">
             <div class="form-group">
-              <label for="expTitleInput">Description</label>
-              <input id="expTitleInput" class="form-control" type="text" required placeholder="Ice, Milk, Electricity..." />
-            </div>
-            <div class="form-group">
-              <label for="expCategoryInput">Category</label>
-              <input id="expCategoryInput" class="form-control" type="text" placeholder="Supplies / Utilities" />
-            </div>
-            <div class="form-group">
-              <label for="expDateInput">Date</label>
-              <input id="expDateInput" class="form-control" type="date" required />
-            </div>
-            <div class="form-group">
-              <label for="expAmountInput">Amount</label>
+              <label for="expAmountInput">Amount / ចំនួនទឹកប្រាក់</label>
               <div style="display: flex; gap: 6px;">
                 <input id="expAmountInput" class="form-control" type="number" min="0.01" step="any" required />
                 <select id="expCurrencySelect" class="form-control" style="max-width: 90px;">
@@ -212,6 +210,25 @@
               </div>
               <small id="expUsdPreview" class="text-muted"></small>
             </div>
+            <div class="form-group">
+              <label for="expCategorySelect">Category / ប្រភេទ</label>
+              <select id="expCategorySelect" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label for="expPaidFromSelect">Paid From / ចេញពី</label>
+              <select id="expPaidFromSelect" class="form-control" required>
+                <option value="drawer">Drawer (Cash in till) / លុយក្នុងថត</option>
+                <option value="other">Other (Paid by owner) / ម្ចាស់ហាងចេញ</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="expDateInput">Date / កាលបរិច្ឆេទ</label>
+              <input id="expDateInput" class="form-control" type="date" required />
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label for="expNoteInput">Note / កំណត់ចំណាំ <span id="expNoteReqBadge" class="text-muted" style="font-size: 11px;"></span></label>
+              <input id="expNoteInput" class="form-control" type="text" placeholder="Ice, supplies, reason..." />
+            </div>
           </div>
           <div class="row-between" style="margin-top: 12px;">
             <button type="submit" class="btn btn-primary">Save Expense</button>
@@ -220,18 +237,34 @@
         </form>
       </div>
 
-      <div class="card manager-only hidden">
-        <div class="card-title"><span>Recent Expenses (Latest 50)</span></div>
+      <div class="card">
+        <div class="card-title" style="flex-wrap: wrap; gap: 8px;">
+          <span id="expListTitle">Expenses / ចំណាយ</span>
+          <div class="row-gap manager-only hidden" style="flex-wrap: wrap;">
+            <input id="expFilterStart" class="form-control" type="date" style="width: auto;" />
+            <input id="expFilterEnd" class="form-control" type="date" style="width: auto;" />
+            <select id="expFilterCat" class="form-control" style="width: auto;">
+              <option value="">All Categories</option>
+            </select>
+            <select id="expFilterStatus" class="form-control" style="width: auto;">
+              <option value="">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="voided">Voided</option>
+            </select>
+          </div>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Description</th>
-                <th>Category</th>
-                <th>Original Amount</th>
-                <th>Rate</th>
-                <th>Amount (USD)</th>
+                <th>Category &amp; Note</th>
+                <th>Paid From</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th class="manager-only hidden">Actions</th>
               </tr>
             </thead>
             <tbody id="expensesBody"></tbody>
@@ -240,6 +273,45 @@
       </div>
     </section>
   </main>
+
+  <!-- Manager/Admin Expense Review / Edit / Void Modal -->
+  <div id="expActionModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 class="card-title" id="expModalTitle" style="margin-bottom: 10px;">Review Expense</h3>
+      <p class="text-muted" id="expModalInfo" style="margin-top: 0;"></p>
+      <form id="expActionForm" class="form-grid">
+        <div id="expEditFields" class="form-grid hidden">
+          <div class="form-group">
+            <label for="expEditAmount">Amount</label>
+            <input id="expEditAmount" class="form-control" type="number" min="0.01" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="expEditCategory">Category</label>
+            <select id="expEditCategory" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label for="expEditPaidFrom">Paid From</label>
+            <select id="expEditPaidFrom" class="form-control">
+              <option value="drawer">Drawer</option>
+              <option value="other">Other (Owner)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="expEditNote">Note</label>
+            <input id="expEditNote" class="form-control" type="text" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="expActionReason" id="expActionReasonLabel">Comment / Reason (Required)</label>
+          <input id="expActionReason" class="form-control" type="text" required placeholder="Reason or comment..." />
+        </div>
+        <div class="row-gap" style="justify-content: flex-end; margin-top: 6px;">
+          <button id="cancelExpModalBtn" class="btn btn-secondary" type="button">Cancel</button>
+          <button id="submitExpModalBtn" class="btn btn-primary" type="submit">Confirm</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script type="module" src="./js/stock.js"></script>
 </body>

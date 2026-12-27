@@ -9,6 +9,7 @@ import {
   computeLineTotals,
   computeCartTotals,
   computeCashPayment,
+  computeExpectedCash,
   computeDayCloseDiff,
   computeStockStatus,
   formatUSD,
@@ -188,6 +189,36 @@ export function runMoneyTests() {
     assert.equal(computeStockStatus(10, 10).status, "low");
     assert.equal(computeStockStatus(0, 10).status, "out");
     assert.equal(computeStockStatus(-5, 10).isNegative, true);
+  });
+
+  // 10. Expected cash with drawer expenses, Stock IN purchases, "other", rejected, voided
+  test("Computes expected cash with drawer expenses, Stock IN purchases, other, rejected, and voided", () => {
+    const res = computeExpectedCash({
+      openingUSD: 50,
+      openingKHR: 100000,
+      netCashSalesUSD: 120,
+      netCashSalesKHR: 200000,
+      expenses: [
+        { amount: 5, currency: "USD", paidFrom: "drawer", status: "pending" },
+        { amount: 12000, currency: "KHR", paidFrom: "drawer", status: "approved" },
+        { amount: 30, currency: "USD", paidFrom: "other", status: "approved" }, // owner paid -> no drawer effect
+        { amount: 10, currency: "USD", paidFrom: "drawer", status: "rejected" }, // rejected -> cash still left drawer
+        { amount: 25, currency: "USD", paidFrom: "drawer", status: "voided" }, // voided -> excluded
+      ],
+      purchases: [
+        { amount: 15, currency: "USD", paidFrom: "drawer" },
+        { amount: 8000, currency: "KHR", paidFrom: "drawer" },
+        { amount: 40, currency: "USD", paidFrom: "other" }, // owner paid -> no drawer effect
+      ],
+    });
+    // USD: 50 + 120 - (5 + 10) - 15 = 140
+    // KHR: 100000 + 200000 - 12000 - 8000 = 280000
+    assert.equal(res.drawerExpensesUSD, 15);
+    assert.equal(res.drawerExpensesKHR, 12000);
+    assert.equal(res.drawerPurchasesUSD, 15);
+    assert.equal(res.drawerPurchasesKHR, 8000);
+    assert.equal(res.expectedUSD, 140);
+    assert.equal(res.expectedKHR, 280000);
   });
 
   return results;
