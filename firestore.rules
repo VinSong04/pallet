@@ -213,7 +213,14 @@ service cloud.firestore {
       allow create: if (
           isAdmin()
           || (isManager()
-            && request.resource.data.action in ['FIX_MISSING_CHECKOUT', 'EXPENSE_REVIEW', 'EXPENSE_EDIT', 'EXPENSE_VOID']
+            && request.resource.data.action in [
+              'FIX_MISSING_CHECKOUT',
+              'EXPENSE_REVIEW',
+              'EXPENSE_EDIT',
+              'EXPENSE_VOID',
+              'REOPEN_DAY_CLOSE',
+              'REVIEW_DAY_CLOSE'
+            ]
             && request.resource.data.reason is string
             && request.resource.data.reason.size() > 0)
         )
@@ -246,11 +253,14 @@ service cloud.firestore {
           ));
     }
 
-    // Sales: staff read own sales; admin/manager read all.
-    // Immutable except admin/manager void OR staff 10-minute self-undo.
+    // Sales: staff read own sales for today/yesterday only; admin/manager read all.
+    // Blocked once dayClose exists for that date (for staff).
+    // Immutable except admin/manager void OR staff 10-minute self-undo (before dayClose).
     match /sales/{saleId} {
       allow read: if isAdminOrManager()
-        || (isStaffOrAbove() && resource.data.cashierUid == request.auth.uid);
+        || (isStaffOrAbove()
+          && resource.data.cashierUid == request.auth.uid
+          && isTodayOrYesterday(resource.data.date));
       allow create: if isStaffOrAbove()
         && request.resource.data.cashierUid == request.auth.uid
         && request.resource.data.createdAt == request.time
@@ -260,7 +270,11 @@ service cloud.firestore {
         && request.resource.data.totalKHR is number
         && request.resource.data.totalKHR > 0
         && request.resource.data.exchangeRate is number
-        && request.resource.data.exchangeRate > 0;
+        && request.resource.data.exchangeRate > 0
+        && (isAdminOrManager()
+          || (request.resource.data.date is string
+            && isTodayOrYesterday(request.resource.data.date)
+            && !exists(/databases/$(database)/documents/dayClose/$(request.resource.data.date))));
       allow update: if resource.data.status == 'completed'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'status', 'voidReason', 'voidedByUid', 'voidedAt'
@@ -274,33 +288,44 @@ service cloud.firestore {
           isAdminOrManager()
           || (isStaffOrAbove()
             && resource.data.cashierUid == request.auth.uid
-            && request.time <= resource.data.createdAt + duration.value(10, 'm'))
+            && request.time <= resource.data.createdAt + duration.value(10, 'm')
+            && !exists(/databases/$(database)/documents/dayClose/$(resource.data.date)))
         );
       allow delete: if false;
     }
 
-    // Daily sales summaries (updated atomically with sales/voids)
+    // Daily sales summaries (staff read today/yesterday only; admin/manager read all)
     match /dailySummary/{dateId} {
-      allow read: if isStaffOrAbove();
-      allow create, update: if isStaffOrAbove();
+      allow read: if isAdminOrManager() || (isStaffOrAbove() && isTodayOrYesterday(dateId));
+      allow create, update: if isStaffOrAbove()
+        && (isAdminOrManager() || !exists(/databases/$(database)/documents/dayClose/$(dateId)));
       allow delete: if false;
     }
 
-    // Day close cash reconciliation (USD & KHR) - admin/manager only
+    // Day close cash reconciliation (USD & KHR)
+    // Staff: read & create-only for today/yesterday, once per date (no update/delete); note required if diff != 0.
+    // Admin/manager: read, create, update (review), delete (reopen).
     match /dayClose/{dateId} {
-      allow read: if isAdminOrManager();
-      allow create, update: if isAdminOrManager()
+      allow read: if isAdminOrManager() || (isStaffOrAbove() && isTodayOrYesterday(dateId));
+      allow create: if (
+          isAdminOrManager()
+          || (isStaffOrAbove()
+            && isTodayOrYesterday(dateId)
+            && request.resource.data.date == dateId
+            && ((request.resource.data.diffUSD == 0 && request.resource.data.diffKHR == 0)
+              || (request.resource.data.notes is string && request.resource.data.notes.size() > 0)))
+        )
         && request.resource.data.closedByUid == request.auth.uid
         && request.resource.data.closedAt == request.time
         && request.resource.data.countedUSD is number
         && request.resource.data.countedUSD >= 0
         && request.resource.data.countedKHR is number
         && request.resource.data.countedKHR >= 0;
-      allow delete: if false;
+      allow update, delete: if isAdminOrManager();
     }
 
     // Stock items (ingredients/inventory): staff read-only; admin/manager manage;
-    // staff POS sales/undo may adjust qty only.
+    // staff POS sales/undo/stock actions may adjust qty only.
     match /stockItems/{itemId} {
       allow read: if isStaffOrAbove();
       allow create, delete: if isAdminOrManager();
@@ -313,14 +338,18 @@ service cloud.firestore {
     // Append-only stock movements ledger (in_purchase, out_waste, adjust, out_sale, in_void)
     match /stockMovements/{moveId} {
       allow read: if isStaffOrAbove();
-      allow create: if (isAdminOrManager()
-          || (isStaffOrAbove() && request.resource.data.type in ['out_sale', 'in_void']))
+      allow create: if isStaffOrAbove()
+        && request.resource.data.type in ['in_purchase', 'out_waste', 'adjust', 'out_sale', 'in_void']
         && request.resource.data.createdByUid == request.auth.uid
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && (isAdminOrManager()
+          || !(request.resource.data.type in ['out_waste', 'adjust'])
+          || request.resource.data.delta == 0
+          || (request.resource.data.reason is string && request.resource.data.reason.size() > 0));
       allow update, delete: if false;
     }
 
-    // Stock purchases (staff create-only with paidFrom; admin/manager read; admin update/delete)
+    // Stock purchases (staff create-only with paidFrom before dayClose; admin/manager read; admin update/delete)
     match /stockPurchases/{purchaseId} {
       allow read: if isAdminOrManager();
       allow create: if isStaffOrAbove()
@@ -333,7 +362,11 @@ service cloud.firestore {
         && request.resource.data.exchangeRate is number
         && request.resource.data.exchangeRate > 0
         && request.resource.data.currency in ['USD', 'KHR']
-        && request.resource.data.paidFrom in ['drawer', 'other'];
+        && request.resource.data.paidFrom in ['drawer', 'other']
+        && (isAdminOrManager()
+          || (request.resource.data.date is string
+            && isTodayOrYesterday(request.resource.data.date)
+            && !exists(/databases/$(database)/documents/dayClose/$(request.resource.data.date))));
       allow update, delete: if isAdmin();
     }
 

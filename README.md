@@ -69,7 +69,7 @@ Mobile-first, bilingual (Khmer + English) GPS Staff Attendance PWA built with mo
 - **Authorized Domains**:
   - Ensure `<your-github-username>.github.io` is added in **Firebase Console → Authentication → Settings → Authorized domains**.
 - **Service Worker Cache Version Bump**:
-  - Whenever you deploy changes, bump `CACHE_NAME` in `sw.js` (e.g., `cafe-attendance-v28` → `cafe-attendance-v29`). Users refresh once (or close and reopen the installed PWA) to activate the new worker.
+  - Whenever you deploy changes, bump `CACHE_NAME` in `sw.js` (e.g., `cafe-attendance-v29` → `cafe-attendance-v30`). Users refresh once (or close and reopen the installed PWA) to activate the new worker.
 - **Public Firebase Web Config & Secrets**:
   - `firebaseConfig` in `js/firebase-config.js` is **public by design** in static web apps; all data protection is enforced by `firestore.rules`.
   - **Never** commit Firebase Admin SDK service account keys, `.env` secrets, or private tokens to the repository.

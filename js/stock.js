@@ -64,6 +64,7 @@ const smFeedback = document.getElementById("smFeedback");
 
 const historyItemFilter = document.getElementById("historyItemFilter");
 const movementsBody = document.getElementById("movementsBody");
+const staffAdjustmentsBody = document.getElementById("staffAdjustmentsBody");
 
 const expenseForm = document.getElementById("expenseForm");
 const expAmountInput = document.getElementById("expAmountInput");
@@ -264,7 +265,36 @@ async function loadMovementsForItem(stockItemId) {
     : `<tr><td colspan="5" class="text-muted">No movements recorded for this item.</td></tr>`;
 }
 
-historyItemFilter.addEventListener("change", () => loadMovementsForItem(historyItemFilter.value));
+async function loadStaffAdjustments() {
+  if (!staffAdjustmentsBody || !["admin", "manager"].includes(currentUser.role)) return;
+  const [wasteSnap, adjSnap] = await Promise.all([
+    getDocs(query(collection(db, "stockMovements"), where("type", "==", "out_waste"), orderBy("createdAt", "desc"), limit(25))),
+    getDocs(query(collection(db, "stockMovements"), where("type", "==", "adjust"), orderBy("createdAt", "desc"), limit(25))),
+  ]);
+  const rows = [...wasteSnap.docs, ...adjSnap.docs]
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0))
+    .slice(0, 30);
+
+  staffAdjustmentsBody.innerHTML = rows.length
+    ? rows
+        .map((m) => {
+          const deltaText = m.delta >= 0 ? `+${m.delta}` : String(m.delta);
+          return `
+            <tr>
+              <td>${formatTime(m.createdAt)}</td>
+              <td>${m.createdByName || m.createdByUid || "—"}</td>
+              <td><strong>${m.itemName || "—"}</strong></td>
+              <td><span class="badge ${m.type === "out_waste" ? "badge-danger" : "badge-warning"}">${m.type}</span></td>
+              <td>${deltaText}</td>
+              <td>${m.newQty ?? "—"}</td>
+              <td>${m.reason || "—"}</td>
+            </tr>
+          `;
+        })
+        .join("")
+    : `<tr><td colspan="7" class="text-muted">No waste or count adjustments recorded.</td></tr>`;
+}
 
 function populateExpenseCategories() {
   const cats =
@@ -569,7 +599,8 @@ stockMovementForm.addEventListener("submit", async (e) => {
     const currentQty = Number(item.qty) || 0;
     let delta = 0;
     let newQty = currentQty;
-    const today = getLocalDateString(new Date());
+    const isMgr = ["admin", "manager"].includes(currentUser.role);
+    const today = getPhnomPenhDateKey();
 
     const batch = writeBatch(db);
     const itemRef = doc(db, "stockItems", itemId);
@@ -600,11 +631,10 @@ stockMovementForm.addEventListener("submit", async (e) => {
         createdAt: serverTimestamp(),
       });
 
-      batch.update(itemRef, {
-        qty: newQty,
-        costUSD: unitCostUSD,
-        updatedAt: serverTimestamp(),
-      });
+      batch.update(
+        itemRef,
+        isMgr ? { qty: newQty, costUSD: unitCostUSD, updatedAt: serverTimestamp() } : { qty: newQty }
+      );
 
       batch.set(moveRef, {
         stockItemId: itemId,
@@ -614,6 +644,7 @@ stockMovementForm.addEventListener("submit", async (e) => {
         newQty,
         reason: `Purchase (${currency === "KHR" ? formatKHR(amount) : formatUSD(amount)})`,
         createdByUid: currentUser.uid,
+        createdByName: currentUser.name,
         createdAt: serverTimestamp(),
       });
     } else if (type === "out_waste") {
@@ -623,7 +654,7 @@ stockMovementForm.addEventListener("submit", async (e) => {
       delta = -qtyInput;
       newQty = currentQty + delta;
 
-      batch.update(itemRef, { qty: newQty, updatedAt: serverTimestamp() });
+      batch.update(itemRef, isMgr ? { qty: newQty, updatedAt: serverTimestamp() } : { qty: newQty });
       batch.set(moveRef, {
         stockItemId: itemId,
         itemName: item.name,
@@ -632,16 +663,17 @@ stockMovementForm.addEventListener("submit", async (e) => {
         newQty,
         reason,
         createdByUid: currentUser.uid,
+        createdByName: currentUser.name,
         createdAt: serverTimestamp(),
       });
     } else {
       // adjust (physical count)
-      const reason = smReasonInput.value.trim();
-      if (!reason) throw new Error("Reason is required.");
       newQty = qtyInput;
       delta = newQty - currentQty;
+      const reason = smReasonInput.value.trim() || (delta === 0 ? "Physical count matched" : "");
+      if (delta !== 0 && !reason) throw new Error("Reason is required when count differs.");
 
-      batch.update(itemRef, { qty: newQty, updatedAt: serverTimestamp() });
+      batch.update(itemRef, isMgr ? { qty: newQty, updatedAt: serverTimestamp() } : { qty: newQty });
       batch.set(moveRef, {
         stockItemId: itemId,
         itemName: item.name,
@@ -650,6 +682,7 @@ stockMovementForm.addEventListener("submit", async (e) => {
         newQty,
         reason,
         createdByUid: currentUser.uid,
+        createdByName: currentUser.name,
         createdAt: serverTimestamp(),
       });
     }
@@ -660,7 +693,7 @@ stockMovementForm.addEventListener("submit", async (e) => {
     smReasonInput.value = "";
     smFeedback.textContent = "Movement recorded!";
     updatePreviews();
-    await loadStockItems();
+    await Promise.all([loadStockItems(), loadStaffAdjustments()]);
     if (historyItemFilter.value === itemId) {
       await loadMovementsForItem(itemId);
     }
@@ -736,7 +769,7 @@ requireRoleGuard("stock.html", async (profile) => {
   populateExpenseCategories();
   updatePreviews();
   updateMovementTypeUI();
-  await Promise.all([loadStockItems(), loadExpenses()]);
+  await Promise.all([loadStockItems(), loadExpenses(), loadStaffAdjustments()]);
   loadingSection.classList.add("hidden");
   mainSection.classList.remove("hidden");
 });

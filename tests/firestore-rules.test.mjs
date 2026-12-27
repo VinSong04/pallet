@@ -315,8 +315,18 @@ try {
   await assertFails(getDoc(doc(unauthDb, "settings", "shop")));
   await assertFails(getDoc(doc(unauthDb, "sales", "sale1")));
 
+  const ppFmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Phnom_Penh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const todayStr = ppFmt.format(new Date());
+  const oldDateStr = "2020-01-01";
+
   await assertFails(
     setDoc(doc(staff1Db, "sales", "saleBad"), {
+      date: todayStr,
       cashierUid: "staff1",
       createdAt: serverTimestamp(),
       status: "completed",
@@ -327,6 +337,7 @@ try {
   );
   await assertSucceeds(
     setDoc(doc(staff1Db, "sales", "sale1"), {
+      date: todayStr,
       cashierUid: "staff1",
       createdAt: serverTimestamp(),
       status: "completed",
@@ -337,6 +348,7 @@ try {
   );
   await assertSucceeds(
     setDoc(doc(managerDb, "sales", "saleMgr"), {
+      date: todayStr,
       cashierUid: "manager1",
       createdAt: serverTimestamp(),
       status: "completed",
@@ -364,25 +376,27 @@ try {
     })
   );
 
-  // 14. Day Close: staff denied; manager/admin allowed
+  // 14. Day Close: staff can close today once (note required if diff != 0); cannot close twice, edit, or close 2 days ago
+  const twoDaysAgoStr = ppFmt.format(new Date(Date.now() - 2 * 24 * 60 * 60 * 1000));
   await assertFails(
-    setDoc(doc(staff1Db, "dayClose", "2026-12-25"), {
+    setDoc(doc(staff1Db, "dayClose", twoDaysAgoStr), {
+      date: twoDaysAgoStr,
       closedByUid: "staff1",
       closedAt: serverTimestamp(),
       countedUSD: 50,
       countedKHR: 100000,
+      diffUSD: 0,
+      diffKHR: 0,
     })
   );
-  await assertSucceeds(
-    setDoc(doc(managerDb, "dayClose", "2026-12-25"), {
-      closedByUid: "manager1",
-      closedAt: serverTimestamp(),
-      countedUSD: 50,
-      countedKHR: 100000,
-    })
-  );
+  // Staff cannot read last week's dailySummary
+  await assertFails(getDoc(doc(staff1Db, "dailySummary", oldDateStr)));
+  await assertSucceeds(getDoc(doc(staff1Db, "dailySummary", todayStr)));
 
-  // 15. StockItems & StockMovements: staff read-only on item details, can write out_sale/in_void
+  // 15. StockItems & StockMovements: staff cannot create stock items, can adjust qty & write adjust/waste with reason
+  await assertFails(
+    setDoc(doc(staff1Db, "stockItems", "milk_staff"), { name: "Illegal", qty: 1 })
+  );
   await assertSucceeds(
     setDoc(doc(managerDb, "stockItems", "milk1"), {
       name: "Whole Milk",
@@ -401,6 +415,17 @@ try {
       stockItemId: "milk1",
       type: "adjust",
       delta: 100,
+      reason: "",
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(staff1Db, "stockMovements", "movAdjust"), {
+      stockItemId: "milk1",
+      type: "adjust",
+      delta: 100,
+      reason: "Physical count",
       createdByUid: "staff1",
       createdAt: serverTimestamp(),
     })
@@ -416,17 +441,8 @@ try {
   );
   await assertFails(updateDoc(doc(adminDb, "stockMovements", "movSale"), { delta: 0 }));
 
-  // 16. Expenses & Stock Purchases
-  const ppFmt = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Phnom_Penh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-  const todayStr = ppFmt.format(new Date());
-  const oldDateStr = "2020-01-01";
-
-  // Staff can add an expense today (pending, paidFrom drawer/other)
+  // 16. Expenses, Stock Purchases & Day Close Lock
+  // Staff can add an expense & stockPurchase today before dayClose
   await assertSucceeds(
     setDoc(doc(staff1Db, "expenses", "exp_staff_today"), {
       date: todayStr,
@@ -443,6 +459,20 @@ try {
       note: "Morning ice",
     })
   );
+  await assertSucceeds(
+    setDoc(doc(staff1Db, "stockPurchases", "pur1"), {
+      date: todayStr,
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+      amount: 10,
+      amountUSD: 10,
+      exchangeRate: 4100,
+      currency: "USD",
+      paidFrom: "drawer",
+    })
+  );
+  await assertFails(updateDoc(doc(staff1Db, "stockPurchases", "pur1"), { amount: 1 }));
+
   // Staff can read today's expense, CANNOT edit, delete, or approve it
   await assertSucceeds(getDoc(doc(staff1Db, "expenses", "exp_staff_today")));
   await assertFails(updateDoc(doc(staff1Db, "expenses", "exp_staff_today"), { amount: 1 }));
@@ -466,10 +496,57 @@ try {
     })
   );
 
-  // Staff CANNOT add an expense after dayClose exists for that date
-  await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), "dayClose", todayStr), { closed: true });
-  });
+  // Staff closes today once (note required if diff != 0)
+  await assertFails(
+    setDoc(doc(staff1Db, "dayClose", todayStr), {
+      date: todayStr,
+      closedByUid: "staff1",
+      closedAt: serverTimestamp(),
+      countedUSD: 45,
+      countedKHR: 100000,
+      diffUSD: -5,
+      diffKHR: 0,
+      notes: "",
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(staff1Db, "dayClose", todayStr), {
+      date: todayStr,
+      closedByUid: "staff1",
+      closedAt: serverTimestamp(),
+      countedUSD: 50,
+      countedKHR: 100000,
+      diffUSD: 0,
+      diffKHR: 0,
+      notes: "",
+    })
+  );
+  // Staff CANNOT close twice or edit submitted close
+  await assertFails(
+    setDoc(doc(staff1Db, "dayClose", todayStr), {
+      date: todayStr,
+      closedByUid: "staff1",
+      closedAt: serverTimestamp(),
+      countedUSD: 60,
+      countedKHR: 100000,
+      diffUSD: 0,
+      diffKHR: 0,
+    })
+  );
+  await assertFails(updateDoc(doc(staff1Db, "dayClose", todayStr), { countedUSD: 60 }));
+
+  // Staff CANNOT add sale, expense, or stockPurchase after dayClose exists for todayStr
+  await assertFails(
+    setDoc(doc(staff1Db, "sales", "sale_after_close"), {
+      date: todayStr,
+      cashierUid: "staff1",
+      createdAt: serverTimestamp(),
+      status: "completed",
+      totalUSD: 2.5,
+      totalKHR: 10000,
+      exchangeRate: 4100,
+    })
+  );
   await assertFails(
     setDoc(doc(staff1Db, "expenses", "exp_after_close"), {
       date: todayStr,
@@ -482,6 +559,18 @@ try {
       currency: "USD",
       paidFrom: "drawer",
       status: "pending",
+    })
+  );
+  await assertFails(
+    setDoc(doc(staff1Db, "stockPurchases", "pur_after_close"), {
+      date: todayStr,
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+      amount: 5,
+      amountUSD: 5,
+      exchangeRate: 4100,
+      currency: "USD",
+      paidFrom: "drawer",
     })
   );
 
@@ -510,20 +599,6 @@ try {
       voidReason: "Duplicate entry",
     })
   );
-
-  // Staff CAN create stockPurchases (create-only) with paidFrom
-  await assertSucceeds(
-    setDoc(doc(staff1Db, "stockPurchases", "pur1"), {
-      createdByUid: "staff1",
-      createdAt: serverTimestamp(),
-      amount: 10,
-      amountUSD: 10,
-      exchangeRate: 4100,
-      currency: "USD",
-      paidFrom: "drawer",
-    })
-  );
-  await assertFails(updateDoc(doc(staff1Db, "stockPurchases", "pur1"), { amount: 1 }));
 
   console.log("ALL FIRESTORE RULES TESTS PASSED");
 } finally {

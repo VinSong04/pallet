@@ -3,6 +3,8 @@ import {
   doc,
   getDoc,
   setDoc,
+  updateDoc,
+  deleteDoc,
   collection,
   query,
   where,
@@ -12,7 +14,7 @@ import {
   loadShopSettings,
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
-import { getLocalDateString } from "./deduction.js";
+import { getPhnomPenhDateKey } from "./payroll-calc.js";
 import { logAudit } from "./audit.js";
 import {
   DEFAULT_SHOP_SETTINGS,
@@ -47,8 +49,15 @@ const diffKhrDisplay = document.getElementById("diffKhrDisplay");
 const closeRateLabel = document.getElementById("closeRateLabel");
 const combinedDiffDisplay = document.getElementById("combinedDiffDisplay");
 const closeNotesInput = document.getElementById("closeNotesInput");
+const closeNotesHint = document.getElementById("closeNotesHint");
 const dayCloseForm = document.getElementById("dayCloseForm");
+const saveDayCloseBtn = document.getElementById("saveDayCloseBtn");
 const closeFeedback = document.getElementById("closeFeedback");
+const dayCloseStatusBanner = document.getElementById("dayCloseStatusBanner");
+const managerDayClosePanel = document.getElementById("managerDayClosePanel");
+const reviewCommentInput = document.getElementById("reviewCommentInput");
+const markReviewedBtn = document.getElementById("markReviewedBtn");
+const reopenDayBtn = document.getElementById("reopenDayBtn");
 
 let currentUser = null;
 let shopSettings = { ...DEFAULT_SHOP_SETTINGS };
@@ -56,11 +65,12 @@ let netCashSalesUSD = 0;
 let netCashSalesKHR = 0;
 let dayExpenses = [];
 let dayPurchases = [];
+let currentCloseDoc = null;
 
 function getPreviousDateStr(dateStr) {
-  const d = new Date(`${dateStr}T00:00:00`);
+  const d = new Date(`${dateStr}T00:00:00+07:00`);
   d.setDate(d.getDate() - 1);
-  return getLocalDateString(d);
+  return getPhnomPenhDateKey(d);
 }
 
 function updateDiffUI() {
@@ -144,6 +154,32 @@ async function loadDayData(dateStr) {
   kpiNetCashUsd.textContent = formatUSD(netCashSalesUSD);
   kpiNetCashKhr.textContent = formatKHR(netCashSalesKHR);
 
+  const isMgr = ["admin", "manager"].includes(currentUser?.role);
+  const isLockedForStaff = !isMgr && closeSnap.exists();
+  currentCloseDoc = closeSnap.exists() ? closeSnap.data() : null;
+
+  [openingUsdInput, openingKhrInput, countedUsdInput, countedKhrInput, closeNotesInput].forEach((el) => {
+    if (el) el.disabled = isLockedForStaff;
+  });
+  if (saveDayCloseBtn) saveDayCloseBtn.classList.toggle("hidden", isLockedForStaff);
+  if (managerDayClosePanel) {
+    managerDayClosePanel.classList.toggle("hidden", !isMgr || !closeSnap.exists());
+  }
+
+  if (dayCloseStatusBanner) {
+    if (closeSnap.exists()) {
+      const dc = closeSnap.data();
+      const revText = dc.reviewed
+        ? `Reviewed by ${dc.reviewedByName || "Owner"}${dc.reviewComment ? ` — "${dc.reviewComment}"` : ""}`
+        : "Pending Owner Review";
+      dayCloseStatusBanner.className = `alert ${dc.reviewed ? "alert-success" : "alert-info"}`;
+      dayCloseStatusBanner.textContent = `Day Close Submitted & Locked (by ${dc.closedByName || "Staff"}) • ${revText}`;
+      dayCloseStatusBanner.classList.remove("hidden");
+    } else {
+      dayCloseStatusBanner.classList.add("hidden");
+    }
+  }
+
   if (closeSnap.exists()) {
     const dc = closeSnap.data();
     openingUsdInput.value = dc.openingUSD ?? 0;
@@ -151,6 +187,7 @@ async function loadDayData(dateStr) {
     countedUsdInput.value = dc.countedUSD ?? 0;
     countedKhrInput.value = dc.countedKHR ?? 0;
     closeNotesInput.value = dc.notes || "";
+    if (reviewCommentInput) reviewCommentInput.value = dc.reviewComment || "";
   } else {
     const prev = prevCloseSnap.exists() ? prevCloseSnap.data() : null;
     openingUsdInput.value = prev?.countedUSD ?? 0;
@@ -200,6 +237,13 @@ dayCloseForm.addEventListener("submit", async (e) => {
       rate: shopSettings.exchangeRateKHR,
     });
 
+    const notes = closeNotesInput.value.trim();
+    if ((diff.diffUSD !== 0 || diff.diffKHR !== 0) && !notes) {
+      closeFeedback.textContent = "Note is required when difference is not 0.";
+      closeNotesInput.focus();
+      return;
+    }
+
     await setDoc(doc(db, "dayClose", dateStr), {
       date: dateStr,
       openingUSD,
@@ -218,7 +262,8 @@ dayCloseForm.addEventListener("submit", async (e) => {
       diffKHR: diff.diffKHR,
       combinedDiffUSD: diff.combinedDiffUSD,
       exchangeRate: shopSettings.exchangeRateKHR,
-      notes: closeNotesInput.value.trim(),
+      notes,
+      reviewed: false,
       closedByUid: currentUser.uid,
       closedByName: currentUser.name,
       closedAt: serverTimestamp(),
@@ -235,8 +280,71 @@ dayCloseForm.addEventListener("submit", async (e) => {
     }
 
     closeFeedback.textContent = "Day Close saved!";
+    await loadDayData(dateStr);
   } catch (err) {
     closeFeedback.textContent = `Error: ${err.message}`;
+  }
+});
+
+markReviewedBtn?.addEventListener("click", async () => {
+  const dateStr = closeDateInput.value;
+  if (!dateStr || !currentCloseDoc) return;
+  const comment = reviewCommentInput?.value.trim() || "";
+  markReviewedBtn.disabled = true;
+  try {
+    await updateDoc(doc(db, "dayClose", dateStr), {
+      reviewed: true,
+      reviewedByUid: currentUser.uid,
+      reviewedByName: currentUser.name,
+      reviewedAt: serverTimestamp(),
+      reviewComment: comment,
+    });
+    await logAudit({
+      actorUid: currentUser.uid,
+      actorName: currentUser.name,
+      action: "REVIEW_DAY_CLOSE",
+      targetCollection: "dayClose",
+      targetId: dateStr,
+      month: dateStr.slice(0, 7),
+      reason: comment || "Reviewed day close",
+    });
+    closeFeedback.textContent = "Marked reviewed!";
+    await loadDayData(dateStr);
+  } catch (err) {
+    closeFeedback.textContent = `Error: ${err.message}`;
+  } finally {
+    markReviewedBtn.disabled = false;
+  }
+});
+
+reopenDayBtn?.addEventListener("click", async () => {
+  const dateStr = closeDateInput.value;
+  if (!dateStr || !currentCloseDoc) return;
+  const reason = reviewCommentInput?.value.trim() || "";
+  if (!reason) {
+    closeFeedback.textContent = "Reason is required to reopen a day.";
+    reviewCommentInput?.focus();
+    return;
+  }
+  reopenDayBtn.disabled = true;
+  try {
+    await deleteDoc(doc(db, "dayClose", dateStr));
+    await logAudit({
+      actorUid: currentUser.uid,
+      actorName: currentUser.name,
+      action: "REOPEN_DAY_CLOSE",
+      targetCollection: "dayClose",
+      targetId: dateStr,
+      month: dateStr.slice(0, 7),
+      reason,
+      details: { previousClosedBy: currentCloseDoc.closedByName || "" },
+    });
+    closeFeedback.textContent = "Day reopened!";
+    await loadDayData(dateStr);
+  } catch (err) {
+    closeFeedback.textContent = `Error: ${err.message}`;
+  } finally {
+    reopenDayBtn.disabled = false;
   }
 });
 
@@ -246,8 +354,13 @@ requireRoleGuard("day-close.html", async (profile) => {
   closeRateLabel.textContent = shopSettings.exchangeRateKHR.toLocaleString("en-US");
   headerSub.textContent = `${profile.name} · Rate: ${formatKHR(shopSettings.exchangeRateKHR)} / $1`;
 
-  const today = getLocalDateString(new Date());
+  const today = getPhnomPenhDateKey(new Date());
+  const yesterday = getPhnomPenhDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
   closeDateInput.value = today;
+  if (!["admin", "manager"].includes(profile.role)) {
+    closeDateInput.min = yesterday;
+    closeDateInput.max = today;
+  }
   await loadDayData(today);
 
   loadingSection.classList.add("hidden");

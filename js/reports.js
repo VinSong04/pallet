@@ -11,6 +11,7 @@ import {
 } from "./firebase-config.js";
 import { requireRoleGuard } from "./auth-guard.js";
 import { getLocalDateString, getLocalMonthString } from "./deduction.js";
+import { getPhnomPenhDateKey } from "./payroll-calc.js";
 import {
   DEFAULT_SHOP_SETTINGS,
   roundUSD,
@@ -33,6 +34,9 @@ const loadReportBtn = document.getElementById("loadReportBtn");
 const exportSummaryCsvBtn = document.getElementById("exportSummaryCsvBtn");
 const exportSalesCsvBtn = document.getElementById("exportSalesCsvBtn");
 const printReportBtn = document.getElementById("printReportBtn");
+const copySummaryBtn = document.getElementById("copySummaryBtn");
+const copySummaryFeedback = document.getElementById("copySummaryFeedback");
+const kpiProfitCard = document.getElementById("kpiProfitCard");
 
 const dayCloseDiffAlert = document.getElementById("dayCloseDiffAlert");
 const kpiTotalRev = document.getElementById("kpiTotalRev");
@@ -259,6 +263,15 @@ async function loadSingleDayReport(dateStr) {
   if (dailyNetCashText) {
     dailyNetCashText.innerHTML = `<strong>Net cash movement:</strong> ${formatUSD(cashFlow.netCashMovementUSD)} · ${formatKHR(cashFlow.netCashMovementKHR)} (Sales cash − Drawer exp − Drawer Stock IN)`;
   }
+  lastDailyPlainSummary = [
+    `📊 Daily Report / របាយការណ៍ប្រចាំថ្ងៃ (${dateStr})`,
+    `Orders / វិក្កយបត្រ: ${orders} (${itemsSold} items)`,
+    `Total Sales / លក់សរុប: ${formatUSD(totalUSD)} · ${formatKHR(totalKHR)}`,
+    `Cash / សាច់ប្រាក់: ${formatUSD(d.byPayment?.cash?.usd || 0)} · ${formatKHR(d.byPayment?.cash?.khr || 0)}`,
+    `KHQR: ${formatUSD(d.byPayment?.khqr?.usd || 0)} · ${formatKHR(d.byPayment?.khqr?.khr || 0)}`,
+    `Expenses / ចំណាយ: ${formatUSD(expOrigUSD)} · ${formatKHR(expOrigKHR)}`,
+    `Net Cash Movement / លុយសាច់ប្រាក់សុទ្ធ: ${formatUSD(cashFlow.netCashMovementUSD)} · ${formatKHR(cashFlow.netCashMovementKHR)}`,
+  ].join("\n");
   if (dailyExpensesBody) {
     dailyExpensesBody.innerHTML = dayExps.length
       ? dayExps
@@ -466,7 +479,15 @@ async function loadMonthlyReport(monthStr) {
   renderBreakdowns(currentSummaries);
 }
 
+let currentUserProfile = null;
+let lastDailyPlainSummary = "";
+
 async function loadActiveReport() {
+  if (currentUserProfile && !["admin", "manager"].includes(currentUserProfile.role)) {
+    reportModeSelect.value = "day";
+    dayPickerGroup.classList.remove("hidden");
+    monthPickerGroup.classList.add("hidden");
+  }
   if (reportModeSelect.value === "day") {
     await loadSingleDayReport(reportDayInput.value);
   } else {
@@ -557,12 +578,41 @@ exportSalesCsvBtn.addEventListener("click", async () => {
   downloadCsv(`sales-${start}-to-${end}.csv`, [header.join(","), ...rows].join("\n"));
 });
 
+copySummaryBtn?.addEventListener("click", async () => {
+  if (!lastDailyPlainSummary) return;
+  try {
+    await navigator.clipboard.writeText(lastDailyPlainSummary);
+    if (copySummaryFeedback) {
+      copySummaryFeedback.textContent = "Copied!";
+      setTimeout(() => { copySummaryFeedback.textContent = ""; }, 2000);
+    }
+  } catch {
+    if (copySummaryFeedback) copySummaryFeedback.textContent = "Copy failed";
+  }
+});
+
 requireRoleGuard("reports.html", async (profile) => {
+  currentUserProfile = profile;
   shopSettings = await loadShopSettings();
+  const isMgr = ["admin", "manager"].includes(profile.role);
   headerSub.textContent = `${profile.name} · Display: ${(shopSettings.displayMode || "both").toUpperCase()}`;
-  const today = getLocalDateString(new Date());
+
+  const today = getPhnomPenhDateKey(new Date());
+  const yesterday = getPhnomPenhDateKey(new Date(Date.now() - 24 * 60 * 60 * 1000));
   reportDayInput.value = today;
   reportMonthInput.value = getLocalMonthString(new Date());
+
+  if (!isMgr) {
+    // Staff: Daily mode only (today/yesterday), hide profit/cost KPIs
+    reportModeSelect.value = "day";
+    reportModeSelect.classList.add("hidden");
+    monthPickerGroup.classList.add("hidden");
+    reportDayInput.min = yesterday;
+    reportDayInput.max = today;
+    if (kpiProfitCard) kpiProfitCard.classList.add("hidden");
+    if (exportSalesCsvBtn) exportSalesCsvBtn.classList.add("hidden");
+  }
+
   await loadActiveReport();
   loadingSection.classList.add("hidden");
   mainSection.classList.remove("hidden");

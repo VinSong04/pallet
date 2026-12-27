@@ -59,6 +59,7 @@
           </div>
         </div>
 
+        <div id="dayCloseStatusBanner" class="alert hidden" style="margin-bottom: 12px;"></div>
         <div id="rejectedDrawerAlert" class="alert alert-warning hidden" style="margin-bottom: 12px;"></div>
 
         <div class="card" style="background: var(--surface-raised); padding: 12px; margin-bottom: 14px;">
@@ -117,15 +118,30 @@
           </div>
 
           <div class="form-group" style="margin-top: 10px;">
-            <label for="closeNotesInput">Notes (optional)</label>
+            <label for="closeNotesInput">Notes <span id="closeNotesHint" class="text-muted">(optional; required if difference ≠ 0)</span></label>
             <input id="closeNotesInput" class="form-control" type="text" placeholder="Any notes about cash count..." />
           </div>
 
-          <div class="row-between" style="margin-top: 12px;">
-            <button type="submit" class="btn btn-primary">Save Day Close</button>
+          <div class="row-between" style="margin-top: 12px; gap: 8px; flex-wrap: wrap;">
+            <button id="saveDayCloseBtn" type="submit" class="btn btn-primary">Save Day Close</button>
             <span id="closeFeedback" class="text-muted"></span>
           </div>
         </form>
+
+        <!-- Manager / Admin Review & Reopen Controls -->
+        <div id="managerDayClosePanel" class="hidden" style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px;">
+          <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">Owner / Manager Review</div>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="reviewCommentInput">Review Comment / Reopen Reason</label>
+              <input id="reviewCommentInput" class="form-control" type="text" placeholder="Optional for review, required for reopen..." />
+            </div>
+            <div class="row-gap" style="align-items: end; flex-wrap: wrap;">
+              <button id="markReviewedBtn" type="button" class="btn btn-secondary btn-sm">✓ Mark Reviewed</button>
+              <button id="reopenDayBtn" type="button" class="btn btn-danger btn-sm">🔓 Reopen Day</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>

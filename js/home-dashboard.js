@@ -1,5 +1,6 @@
 import { db, collection, query, where, limit, getDocs, loadAttendanceSettings } from "./firebase-config.js";
 import { getLocalDateString, formatCurrency, formatTime } from "./deduction.js";
+import { getPhnomPenhDateKey } from "./payroll-calc.js";
 import { computeStockStatus } from "./money.js";
 import { iconSvg } from "./icons.js";
 
@@ -13,13 +14,51 @@ export async function loadHomeDashboard(currentUid = null) {
   if (dateEl) dateEl.textContent = `Today: ${todayStr}`;
 
   try {
-    const [settings, attSnap, schedSnap, stockSnap, expSnap] = await Promise.all([
+    const weekAgoKey = getPhnomPenhDateKey(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
+    const [settings, attSnap, schedSnap, stockSnap, expSnap, closeSnap, sumSnap] = await Promise.all([
       loadAttendanceSettings(),
       getDocs(query(collection(db, "attendance"), where("date", "==", todayStr))),
       getDocs(collection(db, "staffSchedule")),
       getDocs(query(collection(db, "stockItems"), limit(200))),
       getDocs(query(collection(db, "expenses"), where("status", "==", "pending"), limit(100))),
+      getDocs(query(collection(db, "dayClose"), where("date", ">=", weekAgoKey), limit(14))),
+      getDocs(query(collection(db, "dailySummary"), where("date", ">=", weekAgoKey), where("date", "<", todayStr), limit(14))),
     ]);
+
+    const alertsBox = document.getElementById("dayCloseAlertsBox");
+    if (alertsBox) {
+      const closedDates = new Set();
+      let unreviewedCount = 0;
+      let nonZeroCount = 0;
+      closeSnap.docs.forEach((d) => {
+        const dc = d.data();
+        const dt = dc.date || d.id;
+        closedDates.add(dt);
+        if (!dc.reviewed) unreviewedCount++;
+        if ((dc.diffUSD || 0) !== 0 || (dc.diffKHR || 0) !== 0) nonZeroCount++;
+      });
+
+      const unclosedSalesDates = [];
+      sumSnap.docs.forEach((d) => {
+        const s = d.data();
+        const dt = s.date || d.id;
+        if ((Number(s.saleCount) || 0) > 0 && !closedDates.has(dt)) {
+          unclosedSalesDates.push(dt);
+        }
+      });
+
+      const msgs = [];
+      if (unreviewedCount > 0) msgs.push(`${unreviewedCount} unreviewed day close(s)`);
+      if (nonZeroCount > 0) msgs.push(`${nonZeroCount} non-zero cash diff(s)`);
+      if (unclosedSalesDates.length > 0) msgs.push(`Missing day close: ${unclosedSalesDates.sort().join(", ")}`);
+
+      if (msgs.length > 0) {
+        alertsBox.innerHTML = `<a href="./day-close.html" class="alert alert-warning" style="display:block; text-decoration:none;">⚠️ ${msgs.join(" • ")} → Review</a>`;
+        alertsBox.classList.remove("hidden");
+      } else {
+        alertsBox.classList.add("hidden");
+      }
+    }
 
     const expBadge = document.getElementById("pendingExpensesHomeBadge");
     if (expBadge) {

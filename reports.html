@@ -69,7 +69,9 @@
             <button type="button" id="loadReportBtn" class="btn btn-primary">Load</button>
             <button type="button" id="exportSummaryCsvBtn" class="btn btn-secondary">Summary CSV</button>
             <button type="button" id="exportSalesCsvBtn" class="btn btn-secondary">Sales CSV</button>
-            <button type="button" id="printReportBtn" class="btn btn-secondary">Print</button>
+            <button type="button" id="copySummaryBtn" class="btn btn-secondary">Copy summary</button>
+          <button type="button" id="printReportBtn" class="btn btn-secondary">Print</button>
+          <span id="copySummaryFeedback" class="text-muted" style="font-size: 12px;"></span>
           </div>
         </div>
       </div>
@@ -93,7 +95,7 @@
           <div class="kpi-top"><span>Cash vs ABA-KHQR</span></div>
           <div class="kpi-value" id="kpiPaymentSplit" style="font-size: 15px;">Cash: $0 · KHQR: $0</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card" id="kpiProfitCard">
           <div class="kpi-top"><span>Est. Profit (USD) / Voids</span></div>
           <div class="kpi-value" id="kpiProfitVoids" style="font-size: 16px;">$0.00 / 0 voids</div>
           <small id="kpiExpensesSub" class="text-muted"></small>

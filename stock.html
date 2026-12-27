@@ -116,8 +116,8 @@
         <div id="reorderListContainer" class="text-muted">All stock levels OK.</div>
       </div>
 
-      <!-- Stock Movement Actions (Admin / Manager Only) -->
-      <div class="card manager-only hidden">
+      <!-- Stock Movement Actions (Staff, Manager & Admin) -->
+      <div class="card">
         <div class="card-title"><span>Stock Movement (IN / Waste / Count Adjust)</span></div>
         <form id="stockMovementForm">
           <div class="form-grid form-grid-2">
@@ -187,6 +187,27 @@
               </tr>
             </thead>
             <tbody id="movementsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Staff Adjustments Review List (Manager / Admin Only) -->
+      <div class="card manager-only hidden">
+        <div class="card-title"><span>Staff Adjustments (Waste &amp; Stock Count)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Staff</th>
+                <th>Item</th>
+                <th>Type</th>
+                <th>Delta</th>
+                <th>New Qty</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="staffAdjustmentsBody"></tbody>
           </table>
         </div>
       </div>
