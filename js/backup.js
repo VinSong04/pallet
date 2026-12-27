@@ -33,6 +33,12 @@ const BACKUP_COLLECTIONS = [
   "attendance",
   "payroll",
   "auditLogs",
+  "products",
+  "sales",
+  "dailySummary",
+  "dayClose",
+  "stockPurchases",
+  "expenses",
 ];
 
 const loadingSection = document.getElementById("loadingSection");
@@ -425,6 +431,60 @@ async function fetchSummaryCsv(range, staffUid) {
   return { csv: buildCsv(headers, rows), count: rows.length };
 }
 
+async function fetchSalesCsv(range) {
+  const snap = await getDocs(
+    query(collection(appDb, "sales"), where("date", ">=", range.start), where("date", "<=", range.end))
+  );
+  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const header = [
+    "id", "date", "status", "method", "totalUSD", "totalKHR",
+    "exchangeRate", "receivedUSD", "receivedKHR", "changeUSD", "changeKHR", "cashierName"
+  ];
+  const lines = rows.map((s) =>
+    [
+      s.id,
+      s.date || "",
+      s.status || "completed",
+      s.payment?.method || "",
+      (Number(s.totalUSD) || 0).toFixed(2),
+      Math.round(Number(s.totalKHR) || 0),
+      s.exchangeRate || "",
+      (Number(s.payment?.receivedUSD) || 0).toFixed(2),
+      Math.round(Number(s.payment?.receivedKHR) || 0),
+      (Number(s.payment?.changeUSD) || 0).toFixed(2),
+      Math.round(Number(s.payment?.changeKHR) || 0),
+      `"${String(s.cashierName || "").replaceAll('"', '""')}"`,
+    ].join(",")
+  );
+  return { csv: [header.join(","), ...lines].join("\n"), count: rows.length };
+}
+
+async function fetchDailySummaryCsv(range) {
+  const snap = await getDocs(
+    query(collection(appDb, "dailySummary"), where("date", ">=", range.start), where("date", "<=", range.end))
+  );
+  const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const header = [
+    "date", "saleCount", "totalUSD", "totalKHR",
+    "cashUSD", "cashKHR", "khqrUSD", "khqrKHR", "netCashExpectedUSD", "netCashExpectedKHR"
+  ];
+  const lines = rows.map((d) =>
+    [
+      d.date || d.id,
+      d.saleCount || 0,
+      (Number(d.totalUSD) || 0).toFixed(2),
+      Math.round(Number(d.totalKHR) || 0),
+      (Number(d.byPayment?.cash?.usd) || 0).toFixed(2),
+      Math.round(Number(d.byPayment?.cash?.khr) || 0),
+      (Number(d.byPayment?.khqr?.usd) || 0).toFixed(2),
+      Math.round(Number(d.byPayment?.khqr?.khr) || 0),
+      (Number(d.netCashExpected?.usd) || 0).toFixed(2),
+      Math.round(Number(d.netCashExpected?.khr) || 0),
+    ].join(",")
+  );
+  return { csv: [header.join(","), ...lines].join("\n"), count: rows.length };
+}
+
 exportSingleCsvBtn.addEventListener("click", async () => {
   hideElAlert(csvFeedback);
   const range = getDateFilterRange();
@@ -436,6 +496,8 @@ exportSingleCsvBtn.addEventListener("click", async () => {
     let res;
     if (type === "attendance") res = await fetchAttendanceCsv(range, staffUid);
     else if (type === "payroll") res = await fetchPayrollCsv(range.month, staffUid);
+    else if (type === "sales") res = await fetchSalesCsv(range);
+    else if (type === "dailySummary") res = await fetchDailySummaryCsv(range);
     else res = await fetchSummaryCsv(range, staffUid);
 
     triggerDownload(`${type}_${range.start}_to_${range.end}.csv`, res.csv, "text/csv;charset=utf-8;");

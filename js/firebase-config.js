@@ -15,8 +15,10 @@ import {
   getDoc,
   setDoc,
   updateDoc,
+  deleteDoc,
   addDoc,
   writeBatch,
+  increment,
   collection,
   query,
   where,
@@ -106,6 +108,27 @@ export async function loadAttendanceSettings() {
   };
 }
 
+import { DEFAULT_SHOP_SETTINGS } from "./money.js";
+
+/**
+ * Load shop settings from `settings/shop` (exchange rate, KHR rounding, display mode).
+ */
+export async function loadShopSettings() {
+  try {
+    const snap = await getDoc(doc(db, "settings", "shop"));
+    if (!snap.exists()) {
+      return { ...DEFAULT_SHOP_SETTINGS };
+    }
+    return {
+      ...DEFAULT_SHOP_SETTINGS,
+      ...snap.data(),
+    };
+  } catch (err) {
+    console.warn("Could not load settings/shop:", err);
+    return { ...DEFAULT_SHOP_SETTINGS };
+  }
+}
+
 export {
   initializeApp,
   getAuth,
@@ -119,8 +142,10 @@ export {
   getDoc,
   setDoc,
   updateDoc,
+  deleteDoc,
   addDoc,
   writeBatch,
+  increment,
   collection,
   query,
   where,

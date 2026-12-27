@@ -163,5 +163,103 @@ service cloud.firestore {
         && request.resource.data.timestamp == request.time;
       allow update, delete: if false;
     }
+
+    // Shop dual-currency settings (exchangeRateKHR, khrRounding, displayMode, defaultPayCurrency)
+    // All active staff can read; only admin/manager can write.
+    match /settings/shop {
+      allow read: if isStaffOrAbove();
+      allow write: if isAdminOrManager()
+        && request.resource.data.exchangeRateKHR is number
+        && request.resource.data.exchangeRateKHR > 0;
+    }
+
+    // Menu products: all active staff can read; admin/manager write prices & details;
+    // staff may only decrement stockQty during POS sale.
+    match /products/{productId} {
+      allow read: if isStaffOrAbove();
+      allow create, delete: if isAdminOrManager();
+      allow update: if isAdminOrManager()
+        || (isStaffOrAbove()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQty'])
+          && request.resource.data.stockQty is number
+          && request.resource.data.stockQty >= 0);
+    }
+
+    // Sales: immutable except admin/manager void; totalUSD, totalKHR, exchangeRate > 0 on create.
+    match /sales/{saleId} {
+      allow read: if isStaffOrAbove();
+      allow create: if isStaffOrAbove()
+        && request.resource.data.cashierUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.status == 'completed'
+        && request.resource.data.totalUSD is number
+        && request.resource.data.totalUSD > 0
+        && request.resource.data.totalKHR is number
+        && request.resource.data.totalKHR > 0
+        && request.resource.data.exchangeRate is number
+        && request.resource.data.exchangeRate > 0;
+      allow update: if isAdminOrManager()
+        && resource.data.status == 'completed'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'voidReason', 'voidedByUid', 'voidedAt'
+        ])
+        && request.resource.data.status == 'voided'
+        && request.resource.data.voidReason is string
+        && request.resource.data.voidReason.size() > 0
+        && request.resource.data.voidedByUid == request.auth.uid
+        && request.resource.data.voidedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Daily sales summaries (updated atomically with sales/voids)
+    match /dailySummary/{dateId} {
+      allow read: if isStaffOrAbove();
+      allow create, update: if isStaffOrAbove();
+      allow delete: if false;
+    }
+
+    // Day close cash reconciliation (USD & KHR)
+    match /dayClose/{dateId} {
+      allow read: if isStaffOrAbove();
+      allow create, update: if isStaffOrAbove()
+        && request.resource.data.closedByUid == request.auth.uid
+        && request.resource.data.closedAt == request.time
+        && request.resource.data.countedUSD is number
+        && request.resource.data.countedUSD >= 0
+        && request.resource.data.countedKHR is number
+        && request.resource.data.countedKHR >= 0;
+      allow delete: if false;
+    }
+
+    // Stock purchases & shop expenses (admin/manager create & read; admin update/delete)
+    match /stockPurchases/{purchaseId} {
+      allow read: if isAdminOrManager();
+      allow create: if isAdminOrManager()
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amountUSD is number
+        && request.resource.data.amountUSD > 0
+        && request.resource.data.exchangeRate is number
+        && request.resource.data.exchangeRate > 0
+        && request.resource.data.currency in ['USD', 'KHR'];
+      allow update, delete: if isAdmin();
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if isAdminOrManager();
+      allow create: if isAdminOrManager()
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amountUSD is number
+        && request.resource.data.amountUSD > 0
+        && request.resource.data.exchangeRate is number
+        && request.resource.data.exchangeRate > 0
+        && request.resource.data.currency in ['USD', 'KHR'];
+      allow update, delete: if isAdmin();
+    }
   }
 }

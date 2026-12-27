@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1A222C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Sales Reports / របាយការណ៍</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=24" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img src="./icons/cafe-pallet-logo.jpg" alt="Cafe Pallet" width="56" height="36" class="brand-logo-img" />
+      <div>
+        <h1 class="brand-title">Sales Reports / របាយការណ៍</h1>
+        <p class="brand-sub" id="headerSub">Dual-Currency Analytics</p>
+      </div>
+    </div>
+    <div class="header-actions"></div>
+  </header>
+
+  <main class="container">
+    <section id="loadingSection" class="card">
+      <div class="skeleton" style="width: 45%; margin-bottom: 12px;"></div>
+      <div class="skeleton" style="height: 100px;"></div>
+    </section>
+
+    <section id="mainSection" class="hidden">
+      <!-- Date Filter & CSV Export -->
+      <div class="card">
+        <div class="form-grid form-grid-3" style="align-items: end;">
+          <div class="form-group">
+            <label for="reportStartDate">From Date</label>
+            <input id="reportStartDate" class="form-control" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="reportEndDate">To Date</label>
+            <input id="reportEndDate" class="form-control" type="date" />
+          </div>
+          <div class="form-group" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="applyReportFilterBtn" class="btn btn-primary">Load Report</button>
+            <button type="button" id="exportSummaryCsvBtn" class="btn btn-secondary">Daily CSV</button>
+            <button type="button" id="exportSalesCsvBtn" class="btn btn-secondary">Sales CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid" style="margin-bottom: 16px;">
+        <div class="kpi-card">
+          <div class="kpi-top"><span>Total Revenue</span></div>
+          <div class="kpi-value" id="kpiTotalRev" style="font-size: 18px;">$0.00 · 0៛</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>Cash Sales</span></div>
+          <div class="kpi-value" id="kpiCashRev" style="font-size: 18px;">$0.00 · 0៛</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>ABA-KHQR Sales</span></div>
+          <div class="kpi-value" id="kpiKhqrRev" style="font-size: 18px;">$0.00 · 0៛</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>Orders</span></div>
+          <div class="kpi-value" id="kpiSaleCount">0</div>
+        </div>
+      </div>
+
+      <!-- Monthly Profit & Expenses Summary -->
+      <div class="card">
+        <div class="card-title"><span>Expenses &amp; Net Profit (Period)</span></div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top"><span>Expenses</span></div>
+            <div class="kpi-value" id="kpiExpenses" style="font-size: 18px;">$0.00 · 0៛</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span>Stock Purchases</span></div>
+            <div class="kpi-value" id="kpiStockPurchases" style="font-size: 18px;">$0.00 · 0៛</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top"><span>Net Profit (USD)</span></div>
+            <div class="kpi-value" id="kpiNetProfitUsd">$0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Revenue Chart (USD / KHR Toggle) -->
+      <div class="card">
+        <div class="card-title">
+          <span>Daily Revenue Chart</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" id="chartUsdBtn" class="btn btn-primary btn-sm">USD ($)</button>
+            <button type="button" id="chartKhrBtn" class="btn btn-secondary btn-sm">KHR (៛)</button>
+          </div>
+        </div>
+        <div id="revenueChartContainer" style="width: 100%; overflow-x: auto;"></div>
+      </div>
+
+      <!-- Daily Breakdown Table -->
+      <div class="card">
+        <div class="card-title"><span>Daily Breakdown</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Orders</th>
+                <th>Total (USD / KHR)</th>
+                <th>Cash (USD / KHR)</th>
+                <th>KHQR (USD / KHR)</th>
+                <th>Net Cash Expected</th>
+              </tr>
+            </thead>
+            <tbody id="dailySummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Top Products -->
+      <div class="card">
+        <div class="card-title"><span>Product Breakdown</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Qty Sold</th>
+                <th>Revenue (USD / KHR)</th>
+              </tr>
+            </thead>
+            <tbody id="productBreakdownBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/reports.js"></script>
+</body>
+</html>

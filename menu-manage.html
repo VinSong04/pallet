@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1A222C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Menu & Shop Settings</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=24" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img src="./icons/cafe-pallet-logo.jpg" alt="Cafe Pallet" width="56" height="36" class="brand-logo-img" />
+      <div>
+        <h1 class="brand-title">Menu &amp; Rates / ម៉ឺនុយ</h1>
+        <p class="brand-sub" id="headerSub">Dual-Currency Pricing</p>
+      </div>
+    </div>
+    <div class="header-actions"></div>
+  </header>
+
+  <main class="container">
+    <section id="loadingSection" class="card">
+      <div class="skeleton" style="width: 50%; margin-bottom: 12px;"></div>
+      <div class="skeleton" style="height: 80px;"></div>
+    </section>
+
+    <section id="mainSection" class="hidden">
+      <!-- Shop Dual-Currency Settings -->
+      <div class="card">
+        <div class="card-title">
+          <span>Shop &amp; Exchange Rate Settings / ការកំណត់អត្រាប្តូរប្រាក់</span>
+          <span class="text-muted" id="rateUpdatedAtLabel">Updated: —</span>
+        </div>
+        <form id="shopSettingsForm">
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="exchangeRateInput">Exchange Rate (1 USD = ? KHR)</label>
+              <input id="exchangeRateInput" class="form-control" type="number" min="100" step="10" required />
+            </div>
+            <div class="form-group">
+              <label for="khrRoundingSelect">KHR Rounding / បង្គត់ប្រាក់រៀល</label>
+              <select id="khrRoundingSelect" class="form-control">
+                <option value="100">100 ៛</option>
+                <option value="500">500 ៛</option>
+                <option value="1000">1,000 ៛</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="displayModeSelect">Display Mode / បង្ហាញរូបិយប័ណ្ណ</label>
+              <select id="displayModeSelect" class="form-control">
+                <option value="both">Both ($ + ៛)</option>
+                <option value="usd">USD Only ($)</option>
+                <option value="khr">KHR Only (៛)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="defaultPayCurrencySelect">Default Change / Pay Currency</label>
+              <select id="defaultPayCurrencySelect" class="form-control">
+                <option value="KHR">KHR (៛)</option>
+                <option value="USD">USD ($)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 8px;">
+            <label for="khqrImageUrlInput">ABA-KHQR Image URL (optional)</label>
+            <input id="khqrImageUrlInput" class="form-control" type="url" placeholder="https://..." />
+          </div>
+          <div class="row-between" style="margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Save Shop Settings</button>
+            <span id="shopSettingsFeedback" class="text-muted"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Product Editor -->
+      <div class="card">
+        <div class="card-title">
+          <span id="productFormTitle">Add Product / បន្ថែមមុខទំនិញ</span>
+          <button type="button" id="resetProductFormBtn" class="btn btn-ghost btn-sm hidden">Cancel Edit</button>
+        </div>
+        <form id="productForm">
+          <input type="hidden" id="editProductId" />
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="prodNameInput">Product Name / ឈ្មោះទំនិញ</label>
+              <input id="prodNameInput" class="form-control" type="text" required placeholder="Iced Latte" />
+            </div>
+            <div class="form-group">
+              <label for="prodCategoryInput">Category / ប្រភេទ</label>
+              <input id="prodCategoryInput" class="form-control" type="text" placeholder="Coffee" />
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-2" style="margin-top: 8px;">
+            <div class="form-group">
+              <label for="prodPriceUsdInput">Price USD ($) <small class="text-muted">(canonical)</small></label>
+              <input id="prodPriceUsdInput" class="form-control" type="number" step="0.01" min="0" placeholder="2.50" />
+            </div>
+            <div class="form-group">
+              <label for="prodPriceKhrInput">
+                Price KHR (៛)
+                <small id="khrOverrideHint" class="text-muted">(auto)</small>
+              </label>
+              <div style="display: flex; gap: 6px;">
+                <input id="prodPriceKhrInput" class="form-control" type="number" step="100" min="0" placeholder="10300" />
+                <button type="button" id="clearKhrOverrideBtn" class="btn btn-secondary btn-sm hidden" title="Auto-compute from USD">Auto</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3" style="margin-top: 8px;">
+            <div class="form-group">
+              <label for="prodCostInput">Cost Price</label>
+              <div style="display: flex; gap: 6px;">
+                <input id="prodCostInput" class="form-control" type="number" step="any" min="0" placeholder="0.80" />
+                <select id="prodCostCurrSelect" class="form-control" style="max-width: 85px;">
+                  <option value="USD">USD</option>
+                  <option value="KHR">KHR</option>
+                </select>
+              </div>
+              <small id="costUsdPreview" class="text-muted"></small>
+            </div>
+            <div class="form-group">
+              <label for="prodStockInput">Stock Qty</label>
+              <input id="prodStockInput" class="form-control" type="number" step="1" min="0" value="0" />
+            </div>
+            <div class="form-group" style="display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input id="prodTrackStockChk" type="checkbox" /> Track Stock
+              </label>
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                <input id="prodActiveChk" type="checkbox" checked /> Active (visible in POS)
+              </label>
+            </div>
+          </div>
+
+          <div class="row-between" style="margin-top: 12px;">
+            <button type="submit" class="btn btn-primary" id="saveProductBtn">Save Product</button>
+            <span id="productFeedback" class="text-muted"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Product List + CSV Import/Export -->
+      <div class="card">
+        <div class="card-title">
+          <span>Menu Items (<span id="productCount">0</span>)</span>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="exportMenuCsvBtn" class="btn btn-secondary btn-sm">Export CSV</button>
+            <label class="btn btn-secondary btn-sm" style="cursor: pointer; margin: 0;">
+              Import CSV
+              <input id="importMenuCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div id="csvImportFeedback" class="alert hidden" style="margin-bottom: 10px;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price (USD / KHR)</th>
+                <th>Cost (USD)</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/menu-manage.js"></script>
+</body>
+</html>

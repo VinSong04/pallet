@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1A222C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Stock &amp; Expenses</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css?v=24" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <img src="./icons/cafe-pallet-logo.jpg" alt="Cafe Pallet" width="56" height="36" class="brand-logo-img" />
+      <div>
+        <h1 class="brand-title">Stock &amp; Expenses</h1>
+        <p class="brand-sub" id="headerSub">Dual-Currency Purchases &amp; Costs</p>
+      </div>
+    </div>
+    <div class="header-actions"></div>
+  </header>
+
+  <main class="container">
+    <section id="loadingSection" class="card">
+      <div class="skeleton" style="width: 45%; margin-bottom: 12px;"></div>
+      <div class="skeleton" style="height: 80px;"></div>
+    </section>
+
+    <section id="mainSection" class="hidden">
+      <!-- Stock Purchase (Stock IN) -->
+      <div class="card">
+        <div class="card-title"><span>Stock Purchase (Stock IN) / ទិញស្តុកចូល</span></div>
+        <form id="stockPurchaseForm">
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="spProductSelect">Product</label>
+              <select id="spProductSelect" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label for="spDateInput">Date</label>
+              <input id="spDateInput" class="form-control" type="date" required />
+            </div>
+            <div class="form-group">
+              <label for="spQtyInput">Quantity Added</label>
+              <input id="spQtyInput" class="form-control" type="number" min="1" step="1" value="1" required />
+            </div>
+            <div class="form-group">
+              <label for="spAmountInput">Total Cost Amount</label>
+              <div style="display: flex; gap: 6px;">
+                <input id="spAmountInput" class="form-control" type="number" min="0.01" step="any" required />
+                <select id="spCurrencySelect" class="form-control" style="max-width: 90px;">
+                  <option value="USD">USD</option>
+                  <option value="KHR">KHR</option>
+                </select>
+              </div>
+              <small id="spUsdPreview" class="text-muted"></small>
+            </div>
+          </div>
+          <label style="display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer;">
+            <input id="spUpdateCostChk" type="checkbox" checked /> Update product unit cost (USD) from this purchase
+          </label>
+          <div class="row-between" style="margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Record Stock Purchase</button>
+            <span id="spFeedback" class="text-muted"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Shop Expense -->
+      <div class="card">
+        <div class="card-title"><span>Record Expense / កត់ត្រាចំណាយ</span></div>
+        <form id="expenseForm">
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label for="expTitleInput">Description</label>
+              <input id="expTitleInput" class="form-control" type="text" required placeholder="Ice, Milk, Electricity..." />
+            </div>
+            <div class="form-group">
+              <label for="expCategoryInput">Category</label>
+              <input id="expCategoryInput" class="form-control" type="text" placeholder="Supplies / Utilities" />
+            </div>
+            <div class="form-group">
+              <label for="expDateInput">Date</label>
+              <input id="expDateInput" class="form-control" type="date" required />
+            </div>
+            <div class="form-group">
+              <label for="expAmountInput">Amount</label>
+              <div style="display: flex; gap: 6px;">
+                <input id="expAmountInput" class="form-control" type="number" min="0.01" step="any" required />
+                <select id="expCurrencySelect" class="form-control" style="max-width: 90px;">
+                  <option value="USD">USD</option>
+                  <option value="KHR">KHR</option>
+                </select>
+              </div>
+              <small id="expUsdPreview" class="text-muted"></small>
+            </div>
+          </div>
+          <div class="row-between" style="margin-top: 12px;">
+            <button type="submit" class="btn btn-primary">Save Expense</button>
+            <span id="expFeedback" class="text-muted"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Recent Stock Purchases & Expenses -->
+      <div class="card">
+        <div class="card-title"><span>Recent Stock Purchases</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Original Amount</th>
+                <th>Rate</th>
+                <th>Amount (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="stockPurchasesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Recent Expenses</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Original Amount</th>
+                <th>Rate</th>
+                <th>Amount (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="expensesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/stock.js"></script>
+</body>
+</html>

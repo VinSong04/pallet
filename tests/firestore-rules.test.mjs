@@ -233,6 +233,91 @@ try {
   await assertFails(setDoc(doc(managerDb, "settings", "backupMeta"), { lastBackupBy: "Mgr" }));
   await assertFails(setDoc(doc(staff1Db, "settings", "backupMeta"), { lastBackupBy: "Staff" }));
 
+  // 12. Dual-currency settings/shop & products: staff read-only on prices/rates; manager/admin can write
+  await assertSucceeds(
+    setDoc(doc(managerDb, "settings", "shop"), {
+      exchangeRateKHR: 4100,
+      khrRounding: 100,
+      displayMode: "both",
+      defaultPayCurrency: "KHR",
+    })
+  );
+  await assertSucceeds(getDoc(doc(staff1Db, "settings", "shop")));
+  await assertFails(setDoc(doc(staff1Db, "settings", "shop"), { exchangeRateKHR: 5000 }));
+  await assertFails(setDoc(doc(adminDb, "settings", "shop"), { exchangeRateKHR: 0 }));
+
+  await assertSucceeds(
+    setDoc(doc(managerDb, "products", "latte1"), {
+      name: "Iced Latte",
+      priceUSD: 2.5,
+      priceKHR: 10000,
+      stockQty: 10,
+    })
+  );
+  await assertFails(setDoc(doc(staff1Db, "products", "latte1"), { priceUSD: 0.01 }));
+  await assertSucceeds(updateDoc(doc(staff1Db, "products", "latte1"), { stockQty: 9 }));
+
+  // 13. Sales: validate totalUSD, totalKHR, exchangeRate > 0; immutable except admin/manager void
+  await assertFails(
+    setDoc(doc(staff1Db, "sales", "saleBad"), {
+      cashierUid: "staff1",
+      createdAt: serverTimestamp(),
+      status: "completed",
+      totalUSD: 0,
+      totalKHR: 10000,
+      exchangeRate: 4100,
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(staff1Db, "sales", "sale1"), {
+      cashierUid: "staff1",
+      createdAt: serverTimestamp(),
+      status: "completed",
+      totalUSD: 2.5,
+      totalKHR: 10000,
+      exchangeRate: 4100,
+    })
+  );
+  await assertFails(updateDoc(doc(staff1Db, "sales", "sale1"), { totalUSD: 1.0 }));
+  await assertFails(
+    updateDoc(doc(staff1Db, "sales", "sale1"), {
+      status: "voided",
+      voidReason: "Test",
+      voidedByUid: "staff1",
+      voidedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    updateDoc(doc(managerDb, "sales", "sale1"), {
+      status: "voided",
+      voidReason: "Customer cancelled",
+      voidedByUid: "manager1",
+      voidedAt: serverTimestamp(),
+    })
+  );
+
+  // 14. Expenses & Stock Purchases: staff denied; manager/admin allowed with valid positive amounts
+  await assertFails(
+    setDoc(doc(staff1Db, "expenses", "exp1"), {
+      createdByUid: "staff1",
+      createdAt: serverTimestamp(),
+      amount: 10000,
+      amountUSD: 2.44,
+      exchangeRate: 4100,
+      currency: "KHR",
+    })
+  );
+  await assertSucceeds(
+    setDoc(doc(managerDb, "expenses", "exp1"), {
+      createdByUid: "manager1",
+      createdAt: serverTimestamp(),
+      amount: 10000,
+      amountUSD: 2.44,
+      exchangeRate: 4100,
+      currency: "KHR",
+    })
+  );
+
   console.log("ALL FIRESTORE RULES TESTS PASSED");
 } finally {
   await testEnv.cleanup();

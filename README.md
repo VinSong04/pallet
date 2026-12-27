@@ -155,3 +155,17 @@ If you upgrade from the free Spark plan to the **Blaze (pay-as-you-go)** plan, y
 5. **Finalize, Mark Paid & Print**: Click **Finalize Month** (confirm dialog) → click **Paid** (confirm dialog) → click **🖨** to verify A5/A4 print payslip layout with breakdown and signature lines.
 6. **Staff My Payslip**: Sign in as staff in `payslip.html` → verify only their own `finalized`/`paid` payslips and late history are visible.
 7. **Immutability Check**: From browser DevTools console (authenticated as staff or admin), attempt to `updateDoc` a `finalized` payroll doc's `netPay` directly → verify Firestore rejects with `permission-denied`.
+
+---
+
+## Dual-Currency Sales, Stock & Reports (USD + KHR)
+
+- **Shared Money Module (`js/money.js`)**: Centralizes all USD/KHR conversions, KHR rounding (`100` / `500` / `1000` riels), proportional discounts, mixed cash payment math, day-close diffs, and formatting (`formatUSD`, `formatKHR`, `formatBoth`).
+- **Shop Settings (`settings/shop`)**: Stores `exchangeRateKHR` (default `4100`), `khrRounding` (default `100`), `displayMode` (`"both" | "usd" | "khr"`), `defaultPayCurrency` (`"USD" | "KHR"`), and optional `khqrImageUrl`, configurable in `menu-manage.html`.
+- **Immutable Exchange Rate Snapshots**:
+  - Products keep `priceUSD` as canonical and an optional `priceKHR` override (otherwise computed as `priceUSD × exchangeRateKHR` rounded to `khrRounding`).
+  - Every sale line in `sales/{id}` snapshots `unitPriceUSD`, `unitPriceKHR`, and `costSnapshotUSD`, and the sale snapshots `exchangeRate`. Changing the shop exchange rate or menu prices later **never alters historical sales or reports**.
+  - Stock purchases (`stockPurchases`) and expenses (`expenses`) store the original `amount`, `currency`, `exchangeRate` snapshot, and computed `amountUSD` so monthly profit stays in USD while preserving the original currency.
+- **Mixed Cash & Day Close**:
+  - `sell.html` supports mixed USD + KHR cash payments (`paidFraction = receivedUSD/totalUSD + receivedKHR/totalKHR >= 1`) and selectable change currency.
+  - `day-close.html` tracks expected and counted cash separately in USD and KHR (`dayClose/{YYYY-MM-DD}`), prefilling opening floats from the previous day's counted cash.

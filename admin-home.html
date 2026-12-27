@@ -75,8 +75,33 @@
         <span id="checkInHeroStatus"></span>
       </a>
 
-      <!-- 2x2 Quick Actions directly on page background -->
+      <!-- Quick Actions directly on page background -->
       <div class="tile-grid">
+        <a href="./sell.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconSell"></span>
+          <span class="tile-label">Quick Sale</span>
+          <span class="tile-sub">លក់ទំនិញ</span>
+        </a>
+        <a href="./menu-manage.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconMenu"></span>
+          <span class="tile-label">Menu & Rates</span>
+          <span class="tile-sub">ម៉ឺនុយ និងអត្រា</span>
+        </a>
+        <a href="./stock.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconStock"></span>
+          <span class="tile-label">Stock & Expenses</span>
+          <span class="tile-sub">ស្តុក និងចំណាយ</span>
+        </a>
+        <a href="./reports.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconReports"></span>
+          <span class="tile-label">Reports</span>
+          <span class="tile-sub">របាយការណ៍</span>
+        </a>
+        <a href="./day-close.html" class="tile-btn">
+          <span class="tile-icon" id="tileIconClose"></span>
+          <span class="tile-label">Day Close</span>
+          <span class="tile-sub">បិទបញ្ជីថ្ងៃ</span>
+        </a>
         <a href="./admin.html" class="tile-btn">
           <span class="tile-icon" id="tileIconAtt"></span>
           <span class="tile-label">Attendance</span>
@@ -120,6 +145,11 @@
     document.getElementById("iconLate").innerHTML = iconSvg("clock");
     document.getElementById("iconNotIn").innerHTML = iconSvg("hourglass");
     document.getElementById("iconDed").innerHTML = iconSvg("dollar");
+    document.getElementById("tileIconSell").innerHTML = iconSvg("shoppingCart");
+    document.getElementById("tileIconMenu").innerHTML = iconSvg("coffee");
+    document.getElementById("tileIconStock").innerHTML = iconSvg("package");
+    document.getElementById("tileIconReports").innerHTML = iconSvg("barChart");
+    document.getElementById("tileIconClose").innerHTML = iconSvg("lock");
     document.getElementById("tileIconAtt").innerHTML = iconSvg("clipboard");
     document.getElementById("tileIconPay").innerHTML = iconSvg("dollar");
     document.getElementById("tileIconStaff").innerHTML = iconSvg("users");
